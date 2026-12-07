@@ -1,0 +1,15 @@
+/.gstack/
+/.bundle/
+/.jekyll-cache/
+/.jekyll-metadata
+/_site/
+/docs/.jekyll-cache/
+/docs/.jekyll-metadata
+/docs/_site/
+/docs/resume.pdf
+/node_modules/
+/.env
+/.env.*
+!/.env.example
+Thumbs.db
+.DS_Store
