@@ -13,3 +13,8 @@
 !/.env.example
 Thumbs.db
 .DS_Store
+/captures/
+/test-results/
+/playwright-report/
+/_site-*/
+/_fixture-docs/

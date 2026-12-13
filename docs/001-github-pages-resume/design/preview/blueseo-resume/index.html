@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>홈(이력서)</title>
+  <link rel="stylesheet" href="assets/site.css">
+  <link rel="stylesheet" href="assets/print.css">
+  <script defer src="assets/preview.js"></script>
+</head>
+<body>
+<div id="public-page">
+  <header class="site-header" data-screen-only>
+    <nav class="site-nav" aria-label="주 메뉴">
+<a href="index.html" aria-current="page">홈(이력서)</a>
+<a href="projects/index.html">프로젝트</a>
+<a href="about/index.html">자기소개서</a>
+    </nav>
+  </header>
+  <div class="public-shell home">
+<main id="resume" class="print-document">
+  <div class="profile print-group" data-print-block="profile" data-block-label="프로필">
+    <div class="print-lead">
+      <h1>(더미) 홍길동</h1>
+      <p class="title">개발자</p>
+      <ul class="contact">
+        <li class="contact-email" id="contact-email">(더미) developer@example.invalid</li>
+        <li id="contact-github">(더미) GitHub 프로필</li>
+        <li>(더미) 기술 블로그</li>
+        <li>(더미) LinkedIn 프로필</li>
+      </ul>
+    </div>
+    <div class="profile-actions" data-screen-only>
+      <div class="action-row">
+        <a class="button" href="resume.pdf" download><span class="action-icon" aria-hidden="true">↓</span>기본 PDF 다운로드</a>
+        <button type="button" class="button button--primary" id="open-editor" aria-describedby="print-help" hidden>PDF로 저장</button>
+      </div>
+      <p class="hint" id="print-help" hidden>인쇄 전에 항목 간격과 페이지 나눔을 조정할 수 있습니다.</p>
+    </div>
+  </div>
+  <section class="print-group summary" data-print-block="summary" data-block-label="소개">
+    <div class="print-lead">
+      <h2>소개</h2>
+      <p>쇼핑몰에서 실시간 라이브 방송 자동화 프로그램과 실시간 챗봇을 만든 경험이 있습니다.</p>
+    </div>
+  </section>
+  <section class="print-group site-section--rule">
+    <h2>경력</h2>
+    <article data-print-block="exp-commerce-live-automation-and-chatbot" data-block-label="삼성 공식 온라인 파트너스 쇼핑몰 · 개발자">
+      <div class="print-lead">
+        <div class="work-heading">
+          <p class="date">(더미) 2024.03–2024.12</p>
+          <h3>삼성 공식 온라인 파트너스 쇼핑몰</h3>
+          <p class="work-role">개발자</p>
+        </div>
+        <ul class="bullets work-body work-first"><li>쇼핑몰 실시간 라이브 방송 자동화 프로그램 개발</li></ul>
+      </div>
+      <ul class="bullets work-body work-extra"><li>쇼핑몰 실시간 챗봇 개발</li></ul>
+      <div class="work-notes work-body">
+        <p>(더미) 방송 준비 단계의 반복 작업을 줄인 결과 예시</p>
+        <p class="muted">Python, PyQt, Selenium</p>
+      </div>
+    </article>
+  </section>
+  <section id="featured" class="print-group site-section--rule">
+    <h2>대표 프로젝트</h2>
+<article class="project-row" data-print-block="proj-sample-policy-rag" data-block-label="(더미) 권한 기반 사내 문서 검색·질의 서비스">
+  <div class="print-lead">
+    <h3>(더미) 권한 기반 사내 문서 검색·질의 서비스</h3>
+    <p>(더미) 사내 규정과 업무 매뉴얼에서 열람 가능한 최신 문서를 찾아, 답변과 출처를 함께 제공하는 Spring Boot 서비스 예시</p>
+  </div>
+  <a class="inline-link" href="projects/sample-policy-rag/index.html" aria-label="(더미) 권한 기반 사내 문서 검색·질의 서비스 상세 보기">상세 보기 <span aria-hidden="true">→</span></a>
+</article>
+<article class="project-row" data-print-block="proj-sample-support-triage" data-block-label="(더미) B2B SaaS 고객 문의 분류·배정 에이전트">
+  <div class="print-lead">
+    <h3>(더미) B2B SaaS 고객 문의 분류·배정 에이전트</h3>
+    <p>(더미) SaaS 문의를 분류하고 담당 팀과 답변 초안을 추천하며, 승인과 재시도를 관리하는 NestJS 워크플로 예시</p>
+  </div>
+  <a class="inline-link" href="projects/sample-support-triage/index.html" aria-label="(더미) B2B SaaS 고객 문의 분류·배정 에이전트 상세 보기">상세 보기 <span aria-hidden="true">→</span></a>
+</article>
+  </section>
+  <section class="print-group site-section--rule" data-print-block="section-skills" data-block-label="기술">
+    <div class="print-lead"><h2>기술</h2><p>Python, PyQt, Selenium</p></div>
+  </section>
+  <section class="print-group site-section--rule" data-print-block="section-activities" data-block-label="활동">
+    <div class="print-lead"><h2>활동</h2><p>(더미) 개발 스터디 참여</p></div>
+  </section>
+  <section class="print-group site-section--rule" data-print-block="section-education" data-block-label="학력">
+    <div class="print-lead"><h2>학력</h2><p>(더미) 예시대학교 컴퓨터공학과</p></div>
+  </section>
+  <section class="print-group site-section--rule" data-print-block="section-certifications" data-block-label="자격">
+    <div class="print-lead"><h2>자격</h2><p>(더미) 예시 기술 자격</p></div>
+  </section>
+</main>
+  </div>
+</div>
+<dialog class="editor" id="print-editor" aria-labelledby="editor-title" data-screen-only>
+  <header class="editor-top">
+    <div class="editor-top-inner">
+      <h2 id="editor-title" tabindex="-1">인쇄 편집</h2>
+      <button type="button" class="button" id="close-editor">편집 닫기</button>
+    </div>
+  </header>
+  <div class="editor-workspace">
+    <section class="editor-controls" aria-label="인쇄 편집 도구">
+      <label class="control-label" for="print-block-select">인쇄 항목
+        <select id="print-block-select"></select>
+      </label>
+      <div>
+        <p class="margin-readout">추가 앞 여백 <output id="margin-value" aria-live="polite">0mm</output></p>
+        <div class="stepper">
+          <button type="button" class="button" id="space-minus">앞 여백 −</button>
+          <button type="button" class="button" id="space-plus">앞 여백 +</button>
+        </div>
+      </div>
+      <label class="break-toggle"><input type="checkbox" id="page-break">새 페이지에서 시작</label>
+      <p id="first-block-hint" class="hint" hidden>첫 항목은 새 페이지로 시작하지 않습니다.</p>
+      <div class="editor-actions">
+        <button type="button" class="button" id="save-layout">임시저장</button>
+        <button type="button" class="button" id="reset-layout">기본 배치로 초기화</button>
+        <button type="button" class="button button--primary" id="print-layout">인쇄 / PDF 저장</button>
+      </div>
+      <p class="editor-status" id="editor-status" aria-live="polite"></p>
+    </section>
+    <section class="preview-region" aria-label="A4 미리보기">
+      <h3 class="preview-heading">A4 미리보기</h3>
+      <div class="sheet-wrap"><div class="sheet paper-type" id="editor-sheet"></div></div>
+    </section>
+  </div>
+</dialog>
+<div id="print-output" class="paper-type"></div>
+</body>
+</html>

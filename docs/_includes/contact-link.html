@@ -1,0 +1,22 @@
+{%- comment -%}
+연락처 한 개(FR-012). `(더미)`로 시작하면 일반 텍스트, email은 mailto:, 그 밖은 http(s) 주소일 때만 링크.
+링크 글자는 이메일 주소 또는 scheme·끝 슬래시를 뺀 주소이며 label을 주면 그 글자를 쓴다.
+사용: include contact-link.html kind="email|url" value=... [label=...]
+{%- endcomment -%}
+{%- assign cl_value = include.value | strip -%}
+{%- assign cl_head = cl_value | slice: 0, 4 -%}
+{%- assign cl_https = cl_value | slice: 0, 8 | downcase -%}
+{%- assign cl_http = cl_value | slice: 0, 7 | downcase -%}
+{%- if cl_head == '(더미)' -%}
+  {%- include dummy-text.html value=cl_value -%}
+{%- elsif include.kind == 'email' -%}
+  <a href="mailto:{{ cl_value | escape }}">{{ cl_value | escape }}</a>
+{%- elsif cl_https == 'https://' or cl_http == 'http://' -%}
+  {%- assign cl_text = cl_value | remove_first: 'https://' | remove_first: 'http://' -%}
+  {%- assign cl_last = cl_text | slice: -1, 1 -%}
+  {%- if cl_last == '/' -%}{%- assign cl_len = cl_text.size | minus: 1 -%}{%- assign cl_text = cl_text | slice: 0, cl_len -%}{%- endif -%}
+  {%- if include.label -%}{%- assign cl_text = include.label -%}{%- endif -%}
+  <a href="{{ cl_value | escape }}" rel="noopener">{{ cl_text | escape }}</a>
+{%- else -%}
+  {%- include dummy-text.html value=cl_value -%}
+{%- endif -%}

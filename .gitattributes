@@ -1,0 +1,2 @@
+# 컨테이너(Linux bash)에서 실행하는 스크립트는 체크아웃 줄 끝과 관계없이 LF로 둔다.
+*.sh text eol=lf

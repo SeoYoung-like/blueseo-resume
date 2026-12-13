@@ -1,0 +1,466 @@
+{
+  "viewports": [
+    {
+      "name": "home",
+      "width": 360,
+      "scroll": 360,
+      "rows": 1,
+      "count": 3,
+      "active": "홈(이력서)",
+      "height": 800
+    },
+    {
+      "name": "projects",
+      "width": 360,
+      "scroll": 360,
+      "rows": 1,
+      "count": 3,
+      "active": "프로젝트",
+      "height": 800
+    },
+    {
+      "name": "project-rag",
+      "width": 360,
+      "scroll": 360,
+      "rows": 1,
+      "count": 3,
+      "active": "프로젝트",
+      "height": 800
+    },
+    {
+      "name": "project-triage",
+      "width": 360,
+      "scroll": 360,
+      "rows": 1,
+      "count": 3,
+      "active": "프로젝트",
+      "height": 800
+    },
+    {
+      "name": "about",
+      "width": 360,
+      "scroll": 360,
+      "rows": 1,
+      "count": 3,
+      "active": "자기소개서",
+      "height": 800
+    },
+    {
+      "name": "home",
+      "width": 768,
+      "scroll": 768,
+      "rows": 1,
+      "count": 3,
+      "active": "홈(이력서)",
+      "height": 900
+    },
+    {
+      "name": "projects",
+      "width": 768,
+      "scroll": 768,
+      "rows": 1,
+      "count": 3,
+      "active": "프로젝트",
+      "height": 900
+    },
+    {
+      "name": "project-rag",
+      "width": 768,
+      "scroll": 768,
+      "rows": 1,
+      "count": 3,
+      "active": "프로젝트",
+      "height": 900
+    },
+    {
+      "name": "project-triage",
+      "width": 768,
+      "scroll": 768,
+      "rows": 1,
+      "count": 3,
+      "active": "프로젝트",
+      "height": 900
+    },
+    {
+      "name": "about",
+      "width": 768,
+      "scroll": 768,
+      "rows": 1,
+      "count": 3,
+      "active": "자기소개서",
+      "height": 900
+    },
+    {
+      "name": "home",
+      "width": 1280,
+      "scroll": 1280,
+      "rows": 1,
+      "count": 3,
+      "active": "홈(이력서)",
+      "height": 900
+    },
+    {
+      "name": "projects",
+      "width": 1280,
+      "scroll": 1280,
+      "rows": 1,
+      "count": 3,
+      "active": "프로젝트",
+      "height": 900
+    },
+    {
+      "name": "project-rag",
+      "width": 1280,
+      "scroll": 1280,
+      "rows": 1,
+      "count": 3,
+      "active": "프로젝트",
+      "height": 900
+    },
+    {
+      "name": "project-triage",
+      "width": 1280,
+      "scroll": 1280,
+      "rows": 1,
+      "count": 3,
+      "active": "프로젝트",
+      "height": 900
+    },
+    {
+      "name": "about",
+      "width": 1280,
+      "scroll": 1280,
+      "rows": 1,
+      "count": 3,
+      "active": "자기소개서",
+      "height": 900
+    }
+  ],
+  "editors": [
+    {
+      "width": 360,
+      "dialogWidth": 360,
+      "dialogScroll": 360,
+      "paperWidth": 327.984375,
+      "contentWidthUnscaled": 687.872,
+      "deckWidth": 328,
+      "toolsX": 16,
+      "toolsY": 77,
+      "paperX": 16,
+      "paperY": 516.390625,
+      "actions": [
+        {
+          "width": 78,
+          "height": 44,
+          "x": 266,
+          "right": 344,
+          "hit": true
+        },
+        {
+          "width": 294,
+          "height": 44,
+          "x": 33,
+          "right": 327,
+          "hit": true
+        },
+        {
+          "width": 143,
+          "height": 44,
+          "x": 33,
+          "right": 176,
+          "hit": true
+        },
+        {
+          "width": 143,
+          "height": 44,
+          "x": 184,
+          "right": 327,
+          "hit": true
+        },
+        {
+          "width": 294,
+          "height": 44,
+          "x": 33,
+          "right": 327,
+          "hit": true
+        },
+        {
+          "width": 74,
+          "height": 44,
+          "x": 33,
+          "right": 107,
+          "hit": true
+        },
+        {
+          "width": 129,
+          "height": 44,
+          "x": 115,
+          "right": 245,
+          "hit": true
+        },
+        {
+          "width": 294,
+          "height": 44,
+          "x": 33,
+          "right": 327,
+          "hit": true
+        }
+      ]
+    },
+    {
+      "width": 768,
+      "dialogWidth": 768,
+      "dialogScroll": 768,
+      "paperWidth": 720,
+      "contentWidthUnscaled": 687.874,
+      "deckWidth": 720,
+      "toolsX": 24,
+      "toolsY": 77,
+      "paperX": 24,
+      "paperY": 516.390625,
+      "actions": [
+        {
+          "width": 78,
+          "height": 44,
+          "x": 666,
+          "right": 744,
+          "hit": true
+        },
+        {
+          "width": 686,
+          "height": 44,
+          "x": 41,
+          "right": 727,
+          "hit": true
+        },
+        {
+          "width": 339,
+          "height": 44,
+          "x": 41,
+          "right": 380,
+          "hit": true
+        },
+        {
+          "width": 339,
+          "height": 44,
+          "x": 388,
+          "right": 727,
+          "hit": true
+        },
+        {
+          "width": 686,
+          "height": 44,
+          "x": 41,
+          "right": 727,
+          "hit": true
+        },
+        {
+          "width": 74,
+          "height": 44,
+          "x": 41,
+          "right": 115,
+          "hit": true
+        },
+        {
+          "width": 129,
+          "height": 44,
+          "x": 123,
+          "right": 253,
+          "hit": true
+        },
+        {
+          "width": 686,
+          "height": 44,
+          "x": 41,
+          "right": 727,
+          "hit": true
+        }
+      ]
+    },
+    {
+      "width": 1280,
+      "dialogWidth": 1280,
+      "dialogScroll": 1280,
+      "paperWidth": 793.671875,
+      "contentWidthUnscaled": 687.859,
+      "deckWidth": 840,
+      "toolsX": 64,
+      "toolsY": 85,
+      "paperX": 376,
+      "paperY": 85,
+      "actions": [
+        {
+          "width": 78,
+          "height": 44,
+          "x": 1138,
+          "right": 1216,
+          "hit": true
+        },
+        {
+          "width": 254,
+          "height": 44,
+          "x": 81,
+          "right": 335,
+          "hit": true
+        },
+        {
+          "width": 123,
+          "height": 44,
+          "x": 81,
+          "right": 204,
+          "hit": true
+        },
+        {
+          "width": 123,
+          "height": 44,
+          "x": 212,
+          "right": 335,
+          "hit": true
+        },
+        {
+          "width": 254,
+          "height": 44,
+          "x": 81,
+          "right": 335,
+          "hit": true
+        },
+        {
+          "width": 74,
+          "height": 44,
+          "x": 81,
+          "right": 155,
+          "hit": true
+        },
+        {
+          "width": 129,
+          "height": 44,
+          "x": 163,
+          "right": 293,
+          "hit": true
+        },
+        {
+          "width": 254,
+          "height": 44,
+          "x": 81,
+          "right": 335,
+          "hit": true
+        }
+      ]
+    }
+  ],
+  "checks": {
+    "date-640": {
+      "date": {
+        "x": 16,
+        "y": 489.375,
+        "width": 608,
+        "height": 23.796875
+      },
+      "title": {
+        "x": 16,
+        "y": 517.171875,
+        "width": 608,
+        "height": 22.3125
+      }
+    },
+    "date-641": {
+      "date": {
+        "x": 25,
+        "y": 545.75,
+        "width": 112,
+        "height": 49.59375
+      },
+      "title": {
+        "x": 153,
+        "y": 545.75,
+        "width": 463,
+        "height": 22.859375
+      }
+    },
+    "date-360": {
+      "date": {
+        "x": 16,
+        "y": 543.359375,
+        "width": 328,
+        "height": 23.796875
+      },
+      "title": {
+        "x": 16,
+        "y": 571.15625,
+        "width": 328,
+        "height": 22.3125
+      }
+    },
+    "mobileCareerTop": 571.15625,
+    "stress-360-sample-policy-rag": [
+      [
+        326,
+        528
+      ],
+      [
+        326,
+        1016
+      ]
+    ],
+    "stress-360-sample-support-triage": [
+      [
+        326,
+        528
+      ],
+      [
+        326,
+        1016
+      ]
+    ],
+    "stress-768-sample-policy-rag": [
+      [
+        716,
+        716
+      ],
+      [
+        716,
+        1016
+      ]
+    ],
+    "stress-768-sample-support-triage": [
+      [
+        716,
+        716
+      ],
+      [
+        716,
+        1016
+      ]
+    ],
+    "stress-1280-sample-policy-rag": [
+      [
+        764,
+        764
+      ],
+      [
+        764,
+        1016
+      ]
+    ],
+    "stress-1280-sample-support-triage": [
+      [
+        764,
+        764
+      ],
+      [
+        764,
+        1016
+      ]
+    ],
+    "prefixRequests": "All local document, CSS, font, JS and thumbnail responses use the prefix and have no errors",
+    "editorSpacingPx": 30.234375,
+    "editorFlow": "Keyboard trap and hit testing at 360/768/1280, focus return, 0/2/8/24, resize, site-key and ID-based restore after reorder, ignored first-block break, corrupt JSON and malformed block, blocked save and reset, print call and simulated dismissal",
+    "noJs": "Public content, all menus and resume.pdf download. Editor trigger stays hidden."
+  },
+  "pdfBrowsers": {
+    "chrome": "158.0.8127.108",
+    "msedge": "158.0.4370.61"
+  },
+  "playwright": "1.60.0",
+  "chromium": "148.0.7778.96"
+}

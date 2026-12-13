@@ -1,0 +1,12 @@
+{%- comment -%}
+프로젝트 외부 링크(links.github → links.demo). `(더미)` 값은 일반 텍스트, http(s) 값은 rel="noopener" 링크(FR-012 규칙, contact-link 재사용).
+사용: include project-links.html project=p
+{%- endcomment -%}
+{%- assign pl_github = include.project.links.github | strip -%}
+{%- assign pl_demo = include.project.links.demo | strip -%}
+{%- if pl_github != '' or pl_demo != '' %}
+<div class="project-links">
+  {%- if pl_github != '' %}<span>{% include contact-link.html kind='url' value=pl_github label='GitHub' %}</span>{% endif %}
+  {%- if pl_demo != '' %}<span>{% include contact-link.html kind='url' value=pl_demo label='데모' %}</span>{% endif %}
+</div>
+{%- endif -%}

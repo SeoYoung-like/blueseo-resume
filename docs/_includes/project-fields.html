@@ -1,0 +1,23 @@
+{%- comment -%}
+프로젝트 선택 필드 목록(D2 D1-02). 값이 있는 행만 렌더링한다. 순서: 기간 → 역할 → 팀 [→ 기술 스택 → LLM 주제(detail=true)].
+사용: include project-fields.html project=p class="project-card-fields|project-metadata" [detail=true]
+{%- endcomment -%}
+{%- assign pf = include.project -%}
+{%- assign pf_period = pf.period | strip -%}
+{%- assign pf_role = pf.role | strip -%}
+{%- assign pf_team = pf.team | strip -%}
+{%- assign pf_stack = '' -%}
+{%- assign pf_topics = '' -%}
+{%- if include.detail -%}
+  {%- if pf.stack and pf.stack.size > 0 -%}{%- assign pf_stack = pf.stack | join: ', ' | strip -%}{%- endif -%}
+  {%- if pf.llm_topics and pf.llm_topics.size > 0 -%}{%- assign pf_topics = pf.llm_topics | join: ', ' | strip -%}{%- endif -%}
+{%- endif -%}
+{%- if pf_period != '' or pf_role != '' or pf_team != '' or pf_stack != '' or pf_topics != '' %}
+<dl class="{{ include.class }}">
+  {%- if pf_period != '' %}<div><dt>기간</dt><dd>{% include dummy-text.html value=pf_period %}</dd></div>{% endif %}
+  {%- if pf_role != '' %}<div><dt>역할</dt><dd>{% include dummy-text.html value=pf_role %}</dd></div>{% endif %}
+  {%- if pf_team != '' %}<div><dt>팀</dt><dd>{% include dummy-text.html value=pf_team %}</dd></div>{% endif %}
+  {%- if pf_stack != '' %}<div><dt>기술 스택</dt><dd>{{ pf_stack | escape }}</dd></div>{% endif %}
+  {%- if pf_topics != '' %}<div><dt>LLM 주제</dt><dd>{{ pf_topics | escape }}</dd></div>{% endif %}
+</dl>
+{%- endif -%}

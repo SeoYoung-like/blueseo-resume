@@ -1,6 +1,6 @@
 ---
 id: sample-support-triage
-title: "B2B SaaS 고객 문의 분류·배정 에이전트"
+title: "(더미) B2B SaaS 고객 문의 분류·배정 에이전트"
 permalink: /projects/sample-support-triage/
 sample: true
 stack:
@@ -13,12 +13,10 @@ llm_topics:
   - "구조화된 분류·요약·답변 초안"
   - "합성 사례 기반 평가와 지시 튜닝 비교"
   - "운영자 승인과 실패 복구"
-summary: "SaaS 문의를 분류하고 담당 팀과 답변 초안을 추천하며, 승인과 재시도를 관리하는 NestJS 워크플로 예시"
+summary: "(더미) SaaS 문의를 분류하고 담당 팀과 답변 초안을 추천하며, 승인과 재시도를 관리하는 NestJS 워크플로 예시"
 ---
 
-# B2B SaaS 고객 문의 분류·배정 에이전트
-
-**더미** · 포트폴리오 화면 검증용 가상 프로젝트
+# (더미) B2B SaaS 고객 문의 분류·배정 에이전트
 
 ## 문제
 

@@ -1,0 +1,39 @@
+# E2E fixture: docs/_data/resume.yml(BATCH-002 fix002 후보) 사본. 차이: activities 키 삭제
+profile:
+  name: "(더미) 홍길동"
+  title: "개발자"
+  summary: "쇼핑몰에서 실시간 라이브 방송 자동화 프로그램과 실시간 챗봇을 만든 경험이 있습니다."
+  contact:
+    email: "(더미) developer@example.invalid"
+    github_url: "(더미) GitHub 프로필"
+    blog_url: "(더미) 기술 블로그"
+    linkedin_url: "(더미) LinkedIn 프로필"
+
+experience:
+  - id: commerce-live-automation-and-chatbot
+    context: "삼성 공식 온라인 파트너스 쇼핑몰"
+    role: "개발자"
+    period: "(더미) 2024.03–2024.12"
+    contributions:
+      - "쇼핑몰 실시간 라이브 방송 자동화 프로그램 개발"
+      - "쇼핑몰 실시간 챗봇 개발"
+    results:
+      - "(더미) 방송 준비 단계의 반복 작업을 줄인 결과 예시"
+    technologies:
+      - "Python"
+      - "PyQt"
+      - "Selenium"
+
+# 첫 버전에 더미로 표시하고 실제 프로젝트 자료가 준비되면 교체한다.
+featured_project_ids:
+  - sample-policy-rag
+  - sample-support-triage
+
+skills:
+  - "Python"
+  - "PyQt"
+  - "Selenium"
+education:
+  - "(더미) 예시대학교 컴퓨터공학과"
+certifications:
+  - "(더미) 예시 기술 자격"

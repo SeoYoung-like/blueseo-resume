@@ -1,0 +1,77 @@
+/*
+ * 인쇄 구조(T026·T033, FR-030·034·035, plan §3, D2 BASIS-05·D-12). 기본 PDF(scripts/build-pdf.mjs)·브라우저 인쇄·인쇄 편집이 함께 쓴다.
+ * - A4 세로, 사방 14mm. 화면 전용([data-screen-only]: 메뉴·PDF 버튼·다운로드 링크·편집기)은 출력하지 않는다.
+ * - 흰 배경·진한 글자·링크 밑줄. D2 옵션 3: 링크에 URL을 덧붙이지 않는다(verify-pdf --url-notation none).
+ * - .print-lead(섹션 제목 + 항목 제목 + 첫 본문)는 한 페이지에 둔다. 그 뒤 본문은 다음 장으로 이어진다.
+ * - 종이(.paper-type): 편집 미리보기(#editor-sheet)와 편집 출력(#print-output)의 복사본. 공개 이력서의 인쇄(#resume)와
+ *   같은 값을 화면·인쇄 모두에 적용해 0mm 편집본이 기본 인쇄와 같은 쪽 나눔이 되게 한다.
+ * - 추가 여백은 양수일 때만 .pe-space::before(--pe-extra)로 만든다(0mm에는 요소 없음). 새 페이지는 .pe-break.
+ * - body.print-editing(인쇄 / PDF 저장 버튼에서만)일 때는 공개 페이지를 숨기고 #print-output만 출력한다.
+ * 글자 크기·간격은 D2 시안 print.css의 값(T036). 기준 2쪽 → D2 값 적용 후 쪽 수는 evidence/T036.md.
+ */
+@page { size: A4 portrait; margin: 14mm; }
+
+/* 종이 복사본(.paper-type): 화면 폭 미디어 쿼리에 영향받지 않게 아래 인쇄 값을 고정한다. 값은 아래 @media print의 #resume과 같다. */
+.paper-type { color: #0f172a; font-size: 10.5pt; line-height: 1.45; }
+.paper-type h1 { font-size: 25pt; }
+.paper-type h2 { font-size: 14pt; }
+.paper-type h3 { font-size: 11.5pt; }
+.paper-type a { color: #0f172a; text-decoration: underline; }
+.paper-type a::after { content: none; }
+.paper-type .profile .title { color: #0f172a; font-size: 11pt; }
+.paper-type :is(.contact, .date, .work-role, .muted, .inline-link, .project-meta) { color: #0f172a; font-size: 9.5pt; }
+.paper-type .contact { margin-block-start: 7px; }
+.paper-type .contact .contact-email { flex-basis: auto; }
+.paper-type .print-group + .print-group { margin-block-start: 18px; }
+.paper-type .section-lead-title { margin-block-end: 7px; }
+.paper-type .site-section--rule { padding-block-start: 9px; }
+.paper-type .project-row + .project-row { margin-block-start: 9px; }
+.paper-type .project-row + .project-row > .print-lead { padding-block-start: 7px; }
+.paper-type :is(.project-row h3 + p, .project-meta + p, .work-first) { margin-block-start: 4px; }
+.paper-type :is(.work-notes, .work-notes p + p) { margin-block-start: 4px; }
+.paper-type .inline-link { padding-block: 2px; }
+.paper-type .date { font-variant-numeric: normal; }
+/* 날짜 아래 간격: 공개 인쇄는 182mm 폭에서 .home .work-heading .date(641px 이상)가 0이다. 복사본은 .home 밖이라 4px가 남아 3pt 내려갔다(fix-006 F-005). */
+.paper-type .work-heading .date { margin-block-end: 0; }
+.paper-type .pe-space::before { content: ""; display: block; height: var(--pe-extra); }
+
+@media print {
+  html, body { background: #fff !important; color: #0f172a; }
+  html.editor-open { overflow: visible; }
+  [data-screen-only] { display: none !important; }
+  .public-shell { max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  body.print-editing #public-page { display: none !important; }
+  body.print-editing #print-output { display: block; }
+
+  /* D2 인쇄 세부 값(design/d2/preview print.css, T036). 위 .paper-type과 같은 값. */
+  #resume { color: #0f172a; font-size: 10.5pt; line-height: 1.45; }
+  #resume h1 { font-size: 25pt; }
+  #resume h2 { font-size: 14pt; }
+  #resume h3 { font-size: 11.5pt; }
+  #resume a { color: #0f172a; text-decoration: underline; }
+  #resume a::after { content: none; }
+  #resume .profile .title { color: #0f172a; font-size: 11pt; }
+  #resume :is(.contact, .date, .work-role, .muted, .inline-link, .project-meta) { color: #0f172a; font-size: 9.5pt; }
+  #resume .contact { margin-block-start: 7px; }
+  #resume .contact .contact-email { flex-basis: auto; }
+  .home #resume > .print-group.summary, #resume .print-group + .print-group { margin-block-start: 18px; }
+  #resume .section-lead-title { margin-block-end: 7px; }
+  #resume .site-section--rule { padding-block-start: 9px; }
+  #resume .project-row + .project-row { margin-block-start: 9px; }
+  #resume .project-row + .project-row > .print-lead { padding-block-start: 7px; }
+  #resume :is(.project-row h3 + p, .project-meta + p, .work-first) { margin-block-start: 4px; }
+  #resume :is(.work-notes, .work-notes p + p) { margin-block-start: 4px; }
+  #resume .inline-link { padding-block: 2px; }
+
+  :is(#resume, .paper-type) .print-lead { break-inside: avoid; }
+  :is(#resume, .paper-type) .section-lead-title { break-after: avoid; }
+  :is(#resume, .paper-type) :is(p, li) { widows: 2; orphans: 2; }
+  .paper-type .pe-break { break-before: page; }
+
+  /* 날짜 정렬: 인쇄에서는 날짜를 제목 위 한 줄로 두고 본문을 왼쪽 끝에 맞춘다(D2 인쇄 시안). */
+  #resume .work-heading { display: block; }
+  :is(#resume, .paper-type) .work-heading .date { margin-block-end: 0; padding-block-start: 0; }
+  /* 표 숫자(tabular-nums) 글리프는 Chromium PDF에서 유니코드 대응이 빠져 날짜 숫자를 추출·복사할 수 없다(T029 관찰). */
+  #resume .date { font-variant-numeric: normal; }
+  .home #resume .work-body { margin-inline-start: 0; }
+}

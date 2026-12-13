@@ -1,0 +1,10 @@
+{%- comment -%}
+프로젝트 표시 제목(FR-010): sample: true이고 원고 제목이 `(더미)`로 시작하지 않으면 `(더미) `를 한 번 붙인다.
+출력은 escape된 글자다. 사용: include project-title.html project=page
+{%- endcomment -%}
+{%- assign pt_title = include.project.title | default: '' -%}
+{%- assign pt_head = pt_title | slice: 0, 4 -%}
+{%- if include.project.sample == true and pt_head != '(더미)' -%}
+  {%- assign pt_title = '(더미) ' | append: pt_title -%}
+{%- endif -%}
+{{- pt_title | escape -}}

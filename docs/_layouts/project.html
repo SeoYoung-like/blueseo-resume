@@ -1,0 +1,27 @@
+---
+layout: default
+---
+{%- comment -%}
+프로젝트 상세(T016, FR-006·010): 뒤로 → 제목 H1(한 번) → 요약 → 메타(기간·역할·팀·기술 스택·LLM 주제) → 외부 링크 → 이미지·설명 → 본문.
+본문의 표·코드 블록은 키보드 포커스 가능한 자체 스크롤 영역으로 감싼다(D2 D1-03).
+여는 태그는 속성과 관계없이 `<table`·`<pre` 앞에, 닫는 태그는 각 `</table>`·`</pre>` 뒤에 하나씩 붙여 여닫음이 짝을 이룬다.
+코드 리터럴의 표 태그는 Kramdown이 `&lt;table`로 이스케이프하므로 감싸지 않는다.
+{%- endcomment -%}
+{%- assign body = content
+  | replace: '<table', '<div class="scroll-box table-box" tabindex="0" role="region" aria-label="표"><table'
+  | replace: '</table>', '</table></div>'
+  | replace: '<pre', '<div class="scroll-box code-box" tabindex="0" role="region" aria-label="코드"><pre'
+  | replace: '</pre>', '</pre></div>' %}
+<main class="prose project">
+  <header class="project-header">
+    <a class="inline-link back-link" href="{{ '/projects/' | relative_url }}"><span aria-hidden="true">←</span> 프로젝트 목록으로 돌아가기</a>
+    <h1 class="page-title">{% include project-title.html project=page %}</h1>
+    {%- if page.summary %}
+    <p class="lede">{% include dummy-text.html value=page.summary %}</p>
+    {%- endif %}
+    {% include project-fields.html project=page class="project-metadata" detail=true %}
+    {% include project-links.html project=page %}
+    {% include project-image.html project=page class="project-figure" caption=true %}
+  </header>
+{{ body }}
+</main>

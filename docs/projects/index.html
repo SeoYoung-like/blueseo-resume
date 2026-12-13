@@ -1,0 +1,36 @@
+---
+layout: default
+title: 프로젝트
+permalink: /projects/
+---
+{%- comment -%}
+프로젝트 목록(T016, FR-005): 카드 순서는 _data/resume.yml의 featured_project_ids, 제목·요약은 프로젝트 원고(page.id).
+카드: 썸네일 → 제목 → 기간·역할·팀 → 요약 → 외부 링크 → 상세 보기(D2 D1-02). 대표가 없으면 빈 상태 문구.
+{%- endcomment -%}
+{%- capture project_cards -%}
+{%- for fid in site.data.resume.featured_project_ids -%}
+{%- assign p = site.pages | where: 'id', fid | first -%}
+{%- if p -%}
+{%- capture p_title %}{% include project-title.html project=p %}{% endcapture %}
+  <article class="project-card">
+    {% include project-image.html project=p %}
+    <h2>{{ p_title }}</h2>
+    {% include project-fields.html project=p class="project-card-fields" %}
+    <p>{% include dummy-text.html value=p.summary %}</p>
+    {% include project-links.html project=p %}
+    <a class="inline-link" href="{{ p.url | relative_url }}" aria-label="{{ p_title }} 상세 보기">상세 보기 <span aria-hidden="true">→</span></a>
+  </article>
+{% endif -%}
+{%- endfor -%}
+{%- endcapture -%}
+{%- assign has_cards = project_cards | strip %}
+<main class="projects">
+  <h1 class="page-title">프로젝트</h1>
+  {%- if has_cards != '' %}
+  <div class="project-grid">
+{{ project_cards }}
+  </div>
+  {%- else %}
+  <p class="empty">등록된 프로젝트가 없습니다.</p>
+  {%- endif %}
+</main>
