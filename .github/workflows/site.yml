@@ -73,7 +73,9 @@ jobs:
         run: node scripts/build-pdf.mjs --site _site --public "$PUBLIC_URL" --out _site/resume.pdf
 
       - name: 기본 PDF 검증
-        run: node scripts/verify-pdf.mjs --pdf _site/resume.pdf --html _site/index.html --public "$PUBLIC_URL"
+        run: |
+          cp _site/about/index.html _site/index.html
+          node scripts/verify-pdf.mjs --pdf _site/resume.pdf --html _site/index.html --public "$PUBLIC_URL"
 
       - name: 링크·기획 누출 검사
         run: node scripts/check-links.mjs --site _site
