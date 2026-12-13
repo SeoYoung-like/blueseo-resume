@@ -42,6 +42,37 @@ const sharedPages = (pages, keys) => keys.map((k) => pagesOf(pages, k)).reduce((
 
 const pdfOf = async (page) => readPdf(await page.pdf({ preferCSSPageSize: true, printBackground: true }));
 
+// A4(210×297mm)에서 @page 14mm를 뺀 인쇄 영역(CSS px, 96dpi).
+const PAGE_AREA_PX = { width: ((210 - 28) / 25.4) * 96, height: ((297 - 28) / 25.4) * 96 };
+
+/**
+ * 시험 전용 페이지 경계 통제(BATCH-007 Q-CI-001). 고정 길이 원고로 경계를 맞추면 글꼴 렌더링·줄바꿈이 다른 OS(GitHub Ubuntu
+ * Chromium 등)에서 경계가 묶음 밖으로 밀린다. 대신 대상 묶음마다 바로 앞에 강제 쪽나눔(break-before: page) 빈 블록을 넣고,
+ * 그 높이를 인쇄 폭에서 잰 실제 위치로 정해 첫 본문 첫 줄이 쪽 끝에서 절반쯤 넘치게 한다. 보호 규칙이 없으면 섹션·항목 제목은
+ * 앞 쪽 끝, 첫 본문은 다음 쪽이 되고, 보호 규칙이 있으면 묶음 전체가 다음 쪽으로 간다. 제품 CSS(.print-lead 등)는 바꾸지 않는다.
+ * @returns 대상별 측정값(빈 블록 높이, 블록 시작 기준 제목 아래·첫 줄 위치와 줄 높이, px)
+ */
+async function pinLeadsAtPageEnd(page, ids) {
+  await page.setViewportSize({ width: Math.ceil(PAGE_AREA_PX.width), height: 900 });
+  return page.evaluate(({ ids, area }) => ids.map((id) => {
+    const lead = document.querySelector(`main#resume [data-print-block="${id}"]`);
+    const body = id.startsWith('exp-') ? lead.querySelector('.work-first li, p.work-first') : lead.querySelector(':scope > h3 ~ p:not(.project-meta)');
+    const spacer = document.createElement('div');
+    spacer.setAttribute('data-test-page-boundary', id);
+    spacer.style.cssText = 'break-before: page; height: 0; margin: 0; padding: 0; border: 0;';
+    lead.before(spacer);
+    const range = document.createRange();
+    range.selectNodeContents(body);
+    const line = range.getClientRects()[0];
+    const top = spacer.getBoundingClientRect().top;
+    const firstLineTop = line.top - top;
+    const titleBottom = lead.querySelector('h3').getBoundingClientRect().bottom - top;
+    const height = area - line.height / 2 - firstLineTop;
+    spacer.style.height = `${height}px`;
+    return { id, height, titleBottom, firstLineTop, lineHeight: line.height };
+  }), { ids, area: PAGE_AREA_PX.height });
+}
+
 test.describe('기본 인쇄(홈)', () => {
   test('화면 전용(메뉴·PDF 버튼·다운로드)은 숨기고, 흰 배경·진한 글자·밑줄 링크, URL 병기와 0mm 공간 요소 없음', async ({ page, sites }) => {
     await openForPrint(page, await sites());
@@ -149,7 +180,7 @@ test.describe('기본 인쇄(홈)', () => {
     expect(report.filter((r) => r.missing.length > 0 || !r.together), '키 누락 또는 같은 페이지에 모이지 못한 묶음').toEqual([]);
   });
 
-  test('print-boundary: 첫 경력·첫 대표 프로젝트 묶음(섹션 제목·항목 제목·첫 본문)이 페이지 경계에 걸려도 한 쪽에 모이고, 보호 규칙을 끄면 갈라진다', async ({ page, sites }) => {
+  test('print-boundary: 첫 경력·첫 대표 프로젝트 묶음(섹션 제목·항목 제목·첫 본문) 앞에 시험이 페이지 경계를 두면 한 쪽에 모이고, 보호 규칙을 끄면 갈라진다', async ({ page, sites }) => {
     await openForPrint(page, await sites('print-boundary'));
     const firsts = (leads) => ['exp-', 'proj-'].map((k) => leads.find((l) => l.id.startsWith(k)));
     const [exp, proj] = firsts(await page.evaluate(LEAD_KEYS));
@@ -162,9 +193,16 @@ test.describe('기본 인쇄(홈)', () => {
     expect(exp.keys.section).toBe('경력');
     expect(proj.keys.section).toBe('대표 프로젝트');
     const keysOf = (l) => [l.keys.section, l.keys.title, l.keys.body];
+    // 두 묶음 앞의 페이지 경계를 각각 독립적으로 둔다(쪽 끝 남은 공간 = 제목까지는 들어가고 첫 본문 첫 줄은 절반만 들어가는 높이).
+    const pins = await pinLeadsAtPageEnd(page, [exp.id, proj.id]);
+    for (const p of pins) {
+      expect(p.lineHeight, `${p.id} 첫 본문 줄`).toBeGreaterThan(0);
+      expect(p.height, `${p.id} 경계 앞 빈 블록 높이 ${JSON.stringify(p)}`).toBeGreaterThanOrEqual(0);
+      expect(p.titleBottom, `${p.id} 항목 제목은 첫 줄 위`).toBeLessThanOrEqual(p.firstLineTop);
+    }
     const normal = (await pdfOf(page)).pages;
     for (const l of [exp, proj]) expect(sharedPages(normal, keysOf(l)), `${l.id} 키별 쪽 ${JSON.stringify(keysOf(l).map((k) => pagesOf(normal, k)))}`).toHaveLength(1);
-    // 같은 문서에서 묶음 보호 규칙만 끄면 두 묶음 모두 페이지 경계에서 갈라진다(fixture가 실제 경계에 걸린다는 근거)
+    // 같은 문서·같은 경계에서 묶음 보호 규칙만 끄면 두 묶음 모두 갈라진다(시험이 둔 경계가 실제로 묶음 안에 걸린다는 근거)
     await page.addStyleTag({ content: '@media print { #resume .print-lead { break-inside: auto !important; } #resume .section-lead-title { break-after: auto !important; } }' });
     const off = (await pdfOf(page)).pages;
     for (const l of [exp, proj]) expect(sharedPages(off, keysOf(l)), `보호 없음 ${l.id} 키별 쪽 ${JSON.stringify(keysOf(l).map((k) => pagesOf(off, k)))}`).toEqual([]);

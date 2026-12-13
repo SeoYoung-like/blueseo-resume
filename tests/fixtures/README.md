@@ -2,7 +2,7 @@
 
 ## `sites/<이름>/` — E2E 원고 fixture(T010)
 
-`scripts/build-sites.sh`가 `docs/`를 컨테이너 임시 폴더에 복사(기획 폴더 제외)하고, 각 폴더의 파일을 같은 상대 경로에 덮어써 `_site-<이름>/`으로 빌드한다. 공개 원고(`docs/`)는 바꾸지 않는다.
+`scripts/build-sites.sh`가 `docs/`를 컨테이너 임시 폴더에 복사(기획 폴더 제외)하고, 폴더에 `.fixture-remove`가 있으면 거기 적힌 docs 기준 상대 glob을 지운 뒤, 각 폴더의 파일을 같은 상대 경로에 덮어써 `_site-<이름>/`으로 빌드한다. 빌드에 쓴 원고(`_data`·`about.md`·`projects/`)는 `_fixture-docs/<이름>/`에 남는다. 공개 원고(`docs/`)는 바꾸지 않는다.
 
 | 이름 | 덮어쓰는 파일 | 원본과의 차이 | 확인 시험 |
 |---|---|---|---|
@@ -17,8 +17,11 @@
 | `project-edge` | `_data/resume.yml`, `projects/fx-space-id.md`, `projects/fx-blank-thumb.md`, `projects/fx-deco-thumb.md`, `assets/fixtures/project-thumbnail.png` | 대표 ID [fx-space-id, fx-blank-thumb, fx-deco-thumb]. id 끝 공백(`"fx-space-id "`, Jekyll where 미일치), 공백뿐인 thumbnail, thumbnail_alt 없는 장식용 썸네일 | projects(F-004), check-content where 동일성(F-002) |
 | `print-margin` | `print-margin.html` | 새 페이지 `/print-margin/`(layout 없음): 실제 `site.css`·`print.css` + 네 모서리 고정 표식 링크(`https://example.invalid/print-margin/<모서리>`)와 전폭·전고 테두리 | print-default(T025 14mm) |
 | `resume-long` | `_data/resume.yml` | experience를 제목·역할·첫 기여가 긴 15개 항목으로 교체(인쇄 묶음이 본문 대부분을 차지해 페이지 경계가 묶음에 걸림) | print-default(T025 묶음 보호), pdf-default(3장 이상) |
-| `print-boundary` | `_data/resume.yml`, `projects/fx-print-boundary.md` | 소개 61문장, 경력 = 첫 경력 + 채움 8개, 대표 ID 첫째 `fx-print-boundary`(기간·역할 메타 있음). 보호 규칙을 끄면 첫 경력·첫 대표 프로젝트 묶음이 각각 1→2쪽, 2→3쪽 경계에서 갈라진다(Chromium 160, BATCH-006 T036 D2 인쇄 값 기준. fix-005의 36문장·13개에서 재조정. 인쇄 세부 값이 바뀌면 시험의 '보호 없음' 단언이 재조정 필요를 알린다). 본문에 '경력'·'대표 프로젝트' 글자를 쓰지 않는다 | print-default(fix-005 F-003) |
+| `print-boundary` | `_data/resume.yml`, `projects/fx-print-boundary.md` | 소개 61문장, 경력 = 첫 경력 + 채움 8개, 대표 ID 첫째 `fx-print-boundary`(기간·역할 메타 있음). 페이지 경계는 원고 길이가 아니라 시험이 정한다(BATCH-007 Q-CI-001): print-default가 두 대상 묶음 바로 앞에 강제 쪽나눔 빈 블록을 넣고, 인쇄 폭에서 잰 위치로 높이를 맞춰 제목은 쪽 끝에 들어가고 첫 본문 첫 줄은 넘치게 한다. 문장 수·채움 개수는 경계 위치와 무관하다(글꼴 렌더링이 다른 OS에서도 같은 압박). 본문에 '경력'·'대표 프로젝트' 글자를 쓰지 않는다 | print-default(fix-005 F-003, Q-CI-001), print-editor-pdf |
 | `print-reorder` | `_data/resume.yml` | 경력 앞에 `fx-reorder-added` 추가, 대표 ID 순서를 [sample-support-triage, sample-policy-rag]로. 기존 블록 ID는 그대로 | print-editor(T032 ID 기반 복원·현재 첫 항목의 섹션 제목) |
+| `capture-reorder` | `.fixture-remove`(`projects/*.md`), `_data/resume.yml`, `projects/fx-cap-alpha.md`, `projects/fx-cap-beta.md` | 공개 프로젝트 원고를 지우고 통제한 상세 2개만 둔다. 대표 ID [fx-cap-beta, fx-cap-alpha](파일 이름순 첫째와 다른 대표 첫째) | capture-mobile(B7-F-002 대표 순서·없는 ID·404 격리 사본) |
+| `capture-featured-empty` | `.fixture-remove`(`projects/*.md`), `_data/resume.yml`, `projects/fx-cap-alpha.md`, `projects/fx-cap-beta.md` | 공개 프로젝트 원고를 지우고 통제한 상세 2개, 대표 ID 빈 목록 | capture-mobile(빈 대표 + 상세 있음 → 파일 이름순 첫 상세) |
+| `capture-all-empty` | `.fixture-remove`(`projects/*.md`), `_data/resume.yml` | 공개 프로젝트 원고를 지우고 상세 원고 없음, 대표 ID 빈 목록(목록 페이지 `projects/index.html`은 유지) | capture-mobile(모두 없음 → 3장 + 생략 사유) |
 | `contact-change` | `_data/resume.yml` | `profile.summary` 한 문장과 `contact.github_url`(fixture 실제 형식 링크) 변경 | pdf-default(T029 US4 AS2) |
 | `leak-open` | `_config.yml`, `001-github-pages-resume/leak-test.md`, `resume.pdf` | `exclude: []`로 기획 폴더 제외 해제. 기획 문서(front matter `permalink: /leak-test/`, 본문 기획 표식)와 자리표시 `resume.pdf`(T029 전 다운로드 링크 대상) | check-links T024(실패) |
 | `leak-closed` | `001-github-pages-resume/leak-test.md`, `resume.pdf` | 원래 `docs/_config.yml` exclude 유지. 같은 기획 문서와 자리표시 PDF | check-links T024(통과) |

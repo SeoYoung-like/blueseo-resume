@@ -1,25 +1,35 @@
 // T050: PR 검사·배포 워크플로(.github/workflows/site.yml)를 yaml로 읽어 plan.md §5 이벤트 표를 단언한다(FR-051·055, US7 AS2·6, SC-007).
 // 조건 식은 tests/unit/support/gh-expr.mjs로 이벤트별 문맥에서 실제로 평가한다. 실제 Actions 실행은 T042(원격, 사용자 확인 O-06 후).
+// 배포 판정(is_deploy)은 식이 아니라 mode job이 실행하는 scripts/deploy-mode.mjs이므로, 시험도 그 스크립트를 런너와 같은
+// 환경 변수로 실제 실행해 값을 얻는다(B7-F-001: Actions 식 ==는 대소문자를 무시한다).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 import { evalField } from './support/gh-expr.mjs';
+import { isDeploy } from '../../scripts/deploy-mode.mjs';
 
 const REPO = fileURLToPath(new URL('../../', import.meta.url));
 const FILE = path.join(REPO, '.github', 'workflows', 'site.yml');
 const wf = () => YAML.parse(readFileSync(FILE, 'utf8'));
 
-// 이벤트별 github 문맥(plan §5 표의 네 행 + PR의 merge ref).
+// 이벤트별 github 문맥(plan §5 표의 네 행 + PR의 merge ref) + 정확 비교 경계(대소문자·유사 문자·태그·PR).
 const EVENTS = {
   pr: { event_name: 'pull_request', ref: 'refs/pull/7/merge' },
   push_main: { event_name: 'push', ref: 'refs/heads/main' },
   dispatch_main: { event_name: 'workflow_dispatch', ref: 'refs/heads/main' },
   dispatch_branch: { event_name: 'workflow_dispatch', ref: 'refs/heads/edit-resume' },
+  dispatch_Main: { event_name: 'workflow_dispatch', ref: 'refs/heads/Main' },
+  dispatch_MAIN: { event_name: 'workflow_dispatch', ref: 'refs/heads/MAIN' },
+  dispatch_lookalike: { event_name: 'workflow_dispatch', ref: 'refs/heads/Mᴀin' },
+  dispatch_tag_main: { event_name: 'workflow_dispatch', ref: 'refs/tags/main' },
+  pr_head_main: { event_name: 'pull_request', ref: 'refs/heads/main' },
 };
-const DEPLOY = { pr: false, push_main: true, dispatch_main: true, dispatch_branch: false };
+const DEPLOY = { pr: false, push_main: true, dispatch_main: true, dispatch_branch: false, dispatch_Main: false, dispatch_MAIN: false, dispatch_lookalike: false, dispatch_tag_main: false, pr_head_main: false };
 
 const steps = (w) => w.jobs.build.steps;
 const byUse = (w, prefix) => steps(w).filter((s) => String(s.uses ?? '').startsWith(prefix));
@@ -28,16 +38,38 @@ const one = (list, what) => {
   assert.equal(list.length, 1, `${what} 단계 정확히 1개`);
   return list[0];
 };
-/** build job의 mode 단계가 이벤트 문맥에서 GITHUB_OUTPUT에 쓰는 is_deploy 값. */
+const modeStep = (w) => {
+  const step = w.jobs.mode?.steps?.find((s) => s.id === 'mode');
+  assert.ok(step, 'mode job의 id: mode 단계(is_deploy 계산)');
+  return step;
+};
+/**
+ * mode job의 판정 단계를 런너와 같은 입력(기본 환경 변수 GITHUB_EVENT_NAME·GITHUB_REF, GITHUB_OUTPUT 파일)으로 실제 실행해
+ * GITHUB_OUTPUT에 쓴 is_deploy 값을 돌려준다. run 명령은 `node <스크립트>` 한 줄이어야 하고 식 치환이 없어야 한다.
+ */
 function isDeployFor(w, github) {
-  const mode = steps(w).find((s) => s.id === 'mode');
-  assert.ok(mode, 'id: mode 단계(is_deploy 계산)');
-  const line = evalField(mode.run, { github });
-  const m = /is_deploy=(true|false)/.exec(line);
-  assert.ok(m, `is_deploy 출력: ${line}`);
-  return m[1];
+  const step = modeStep(w);
+  const m = /^node (scripts\/[\w-]+\.mjs)$/.exec(String(step.run).trim());
+  assert.ok(m, `mode 단계 run은 node 스크립트 한 줄: ${step.run}`);
+  const dir = mkdtempSync(path.join(tmpdir(), 'deploy-mode-'));
+  try {
+    const output = path.join(dir, 'output');
+    const r = spawnSync(process.execPath, [m[1]], {
+      cwd: REPO,
+      encoding: 'utf8',
+      env: { ...process.env, GITHUB_EVENT_NAME: github.event_name, GITHUB_REF: github.ref, GITHUB_OUTPUT: output },
+    });
+    assert.equal(r.status, 0, r.stderr);
+    const lines = readFileSync(output, 'utf8').trim().split('\n');
+    assert.equal(lines.length, 1, `GITHUB_OUTPUT 한 줄: ${lines}`);
+    const out = /^is_deploy=(true|false)$/.exec(lines[0]);
+    assert.ok(out, `is_deploy 출력: ${lines[0]}`);
+    return out[1];
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
-const stepCtx = (isDeploy) => ({ steps: { mode: { outputs: { is_deploy: isDeploy } } } });
+const stepCtx = (isDeploy) => ({ needs: { mode: { outputs: { is_deploy: isDeploy }, result: 'success' } } });
 const needsCtx = (isDeploy) => ({ needs: { build: { outputs: { is_deploy: isDeploy }, result: 'success' } } });
 const conditionText = (s) => String(s.if ?? '');
 
@@ -48,11 +80,55 @@ test('트리거 3종: main 대상 PR, main push, 수동 실행', () => {
   assert.deepEqual(w.on.push.branches, ['main']);
 });
 
-test('build 출력 is_deploy는 mode 단계 하나에서 계산: push·수동 main만 true, PR·main 외 수동은 false', () => {
+test('is_deploy는 mode job의 스크립트 하나에서 정확 비교로 계산: push·수동 main만 true, Main·MAIN·Mᴀin·태그·PR·main 외 수동은 false', () => {
   const w = wf();
-  assert.equal(String(w.jobs.build.outputs.is_deploy).replace(/\s/g, ''), '${{steps.mode.outputs.is_deploy}}');
   for (const [name, github] of Object.entries(EVENTS)) assert.equal(isDeployFor(w, github), String(DEPLOY[name]), name);
-  assert.equal(steps(w)[0].id, 'mode', '판정이 첫 단계(이후 모든 조건의 근거)');
+  const step = modeStep(w);
+  assert.doesNotMatch(JSON.stringify(w.jobs.mode), /\$\{\{(?![^}]*steps\.mode\.outputs\.is_deploy)/, 'mode job에 판정용 식 치환 없음(출력 연결만)');
+  assert.equal(step.env, undefined, '판정 단계는 기본 환경 변수만 사용');
+  assert.equal(w.jobs.mode.env, undefined);
+  assert.equal(w.jobs.mode.if, undefined, 'mode job은 항상 실행');
+  assert.equal(String(w.jobs.mode.outputs.is_deploy).replace(/\s/g, ''), '${{steps.mode.outputs.is_deploy}}');
+  assert.deepEqual([w.jobs.build.needs].flat(), ['mode'], 'build는 판정 뒤 실행');
+  assert.equal(String(w.jobs.build.outputs.is_deploy).replace(/\s/g, ''), '${{needs.mode.outputs.is_deploy}}', 'build 출력은 판정을 그대로 전달');
+  const [checkout, node] = w.jobs.mode.steps;
+  assert.match(String(checkout.uses), /^actions\/checkout@/);
+  assert.equal(checkout.with['sparse-checkout'], 'scripts/deploy-mode.mjs');
+  assert.match(String(node.uses), /^actions\/setup-node@/);
+  assert.equal(w.jobs.mode.steps.indexOf(step), 2, 'checkout → setup-node → 판정');
+  // 이전 식(대소문자 무시)이 같은 사례를 배포로 판정했음을 시험 평가기로 기록한다(회귀 기준).
+  const legacy = "${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' }}";
+  assert.equal(evalField(legacy, { github: EVENTS.dispatch_Main }), true, '식 비교는 Main을 main과 같다고 본다');
+});
+
+test('deploy-mode isDeploy: 바이트 정확 비교(대소문자·유사 문자·공백·접두 차이와 비문자열은 false)', () => {
+  assert.equal(isDeploy('push', 'refs/heads/main'), true);
+  assert.equal(isDeploy('workflow_dispatch', 'refs/heads/main'), true);
+  for (const [e, r] of [
+    ['push', 'refs/heads/Main'],
+    ['workflow_dispatch', 'refs/heads/MAIN'],
+    ['workflow_dispatch', 'refs/heads/Mᴀin'],
+    ['workflow_dispatch', 'refs/heads/main '],
+    ['workflow_dispatch', 'refs/heads/main/x'],
+    ['workflow_dispatch', 'refs/tags/main'],
+    ['workflow_dispatch', 'refs/heads/edit-resume'],
+    ['pull_request', 'refs/heads/main'],
+    ['pull_request', 'refs/pull/7/merge'],
+    ['Push', 'refs/heads/main'],
+    ['schedule', 'refs/heads/main'],
+    [undefined, 'refs/heads/main'],
+    ['push', undefined],
+  ]) assert.equal(isDeploy(e, r), false, `${e} ${r}`);
+});
+
+test('deploy-mode CLI: 입력 환경 변수가 없으면 종료 2, 출력 파일을 쓰지 않음', () => {
+  const env = { ...process.env };
+  delete env.GITHUB_EVENT_NAME;
+  delete env.GITHUB_REF;
+  delete env.GITHUB_OUTPUT;
+  const r = spawnSync(process.execPath, ['scripts/deploy-mode.mjs'], { cwd: REPO, encoding: 'utf8', env });
+  assert.equal(r.status, 2, r.stderr);
+  assert.match(r.stderr, /GITHUB_EVENT_NAME/);
 });
 
 test('Pages 업로드는 is_deploy == true일 때만, 같은 build의 _site(PDF 포함)를 올린다', () => {
@@ -113,19 +189,32 @@ test('deploy job 권한·환경: pages write·id-token write만, environment git
   const step = one(deploy.steps.filter((s) => String(s.uses ?? '').startsWith('actions/deploy-pages@')), 'deploy-pages');
   assert.match(String(deploy.environment.url), new RegExp(`steps\\.${step.id}\\.outputs\\.page_url`));
   assert.deepEqual(w.permissions, { contents: 'read' }, '최상위는 읽기만');
-  for (const name of ['build', 'deploy-dry-run']) assert.equal(w.jobs[name].permissions, undefined, `${name}: 추가 권한 없음`);
+  for (const name of ['mode', 'build', 'deploy-dry-run']) assert.equal(w.jobs[name].permissions, undefined, `${name}: 추가 권한 없음`);
 });
 
-test('동시성: main ref는 pages 그룹·진행 중 취소 안 함, 그 밖(PR·다른 브랜치 수동)은 ref별 check 그룹·취소', () => {
+test('동시성: 판정 뒤 job 수준. 실제 배포만 build pages-build·deploy pages(취소 안 함), 비배포는 ref별 check 그룹·취소, 그룹 이름 겹침 없음', () => {
   const w = wf();
-  const expect = {
-    pr: ['check-refs/pull/7/merge', true],
-    push_main: ['pages', false],
-    dispatch_main: ['pages', false],
-    dispatch_branch: ['check-refs/heads/edit-resume', true],
-  };
+  assert.equal(w.concurrency, undefined, '워크플로 수준 동시성 없음(식과 그룹 이름은 대소문자 무시)');
+  assert.equal(w.jobs.mode.concurrency, undefined);
+  assert.equal(w.jobs['deploy-dry-run'].concurrency, undefined);
   for (const [name, github] of Object.entries(EVENTS)) {
-    assert.deepEqual([evalField(w.concurrency.group, { github }), evalField(w.concurrency['cancel-in-progress'], { github })], expect[name], name);
+    const value = isDeployFor(w, github);
+    const build = w.jobs.build.concurrency;
+    const deploy = w.jobs.deploy.concurrency;
+    const buildCtx = { github, ...stepCtx(value) };
+    const deployCtx = { github: { ...github, run_id: '4242' }, ...needsCtx(value) };
+    const got = {
+      build: [evalField(build.group, buildCtx), evalField(build['cancel-in-progress'], buildCtx)],
+      deploy: [evalField(deploy.group, deployCtx), evalField(deploy['cancel-in-progress'], deployCtx)],
+    };
+    if (DEPLOY[name]) {
+      assert.deepEqual(got, { build: ['pages-build', false], deploy: ['pages', false] }, name);
+    } else {
+      assert.deepEqual(got.build, [`check-${github.ref}`, true], name);
+      // 그룹 이름은 대소문자를 구별하지 않으므로 소문자로 비교해도 배포 그룹과 달라야 한다.
+      for (const g of [got.build[0], got.deploy[0]]) assert.ok(!['pages', 'pages-build'].includes(String(g).toLowerCase()), `${name}: ${g}`);
+      assert.equal(got.deploy[0], 'no-deploy-4242', name);
+    }
   }
 });
 
