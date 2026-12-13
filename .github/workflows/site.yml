@@ -7,7 +7,8 @@
 # | workflow_dispatch main        | push main과 같음(운영 선택 D-09)          | deploy                    |
 # | workflow_dispatch main 외     | PR과 같음(캡처 포함)                      | deploy-dry-run            |
 #
-# 배포 여부는 build의 mode 단계에서 한 번 계산한 is_deploy 하나로 판단한다(업로드 단계와 후속 job 모두).
+# 배포 여부는 mode job이 scripts/deploy-mode.mjs로 한 번 계산한 is_deploy 하나로 판단한다(업로드 단계와 후속 job 모두).
+# Actions 식의 ==는 대소문자를 무시하므로(refs/heads/Main도 main과 같다고 본다) 판정은 런너의 정확 비교로 한다(B7-F-001).
 # 검사·생성 단계는 조건 없이 실행하고, 하나라도 실패하면 build가 실패해 deploy·deploy-dry-run이 모두 건너뛴다(FR-055, SC-007).
 # 경로는 정본 baseurl /blueseo-resume로 고정하고 Pages 메타데이터를 조회하지 않는다(T040, plan §5).
 # 실제 게시는 저장소 Pages Source를 GitHub Actions로 설정한 뒤(O-01)에만 가능하다.
@@ -23,26 +24,43 @@ on:
 permissions:
   contents: read
 
-# 워크플로 수준 동시성은 job 출력 전에 정해지므로 ref로 나눈다. main(push·수동)은 배포 순서를 지키고,
-# 그 밖(PR merge ref·다른 브랜치 수동)은 같은 ref의 이전 검사를 취소한다.
-concurrency:
-  group: ${{ github.ref == 'refs/heads/main' && 'pages' || format('check-{0}', github.ref) }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-
+# 동시성은 판정 뒤 job 수준에서 정한다(워크플로 수준 식과 그룹 이름은 대소문자를 구별하지 못한다).
+# 실제 배포(is_deploy=true)만 build는 pages-build, deploy는 pages 그룹에 들어가고 진행 중 실행을 취소하지 않는다.
+# 비배포 build는 check-<ref> 그룹에서 같은 ref의 이전 검사를 취소한다. 두 종류는 그룹 이름이 겹치지 않는다.
 jobs:
-  build:
+  mode:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 5
     outputs:
       is_deploy: ${{ steps.mode.outputs.is_deploy }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/deploy-mode.mjs
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      # 입력은 런너 기본 환경 변수 GITHUB_EVENT_NAME·GITHUB_REF뿐이다(식 치환 없음).
+      - name: 배포 여부 판정(is_deploy, 대소문자 구별)
+        id: mode
+        run: node scripts/deploy-mode.mjs
+
+  build:
+    needs: mode
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    concurrency:
+      group: ${{ needs.mode.outputs.is_deploy == 'true' && 'pages-build' || format('check-{0}', github.ref) }}
+      cancel-in-progress: ${{ needs.mode.outputs.is_deploy != 'true' }}
+    outputs:
+      is_deploy: ${{ needs.mode.outputs.is_deploy }}
     env:
       BASEURL: /blueseo-resume
       PUBLIC_URL: https://seoyoung-like.github.io/blueseo-resume/
     steps:
-      - name: 배포 여부 판정(is_deploy)
-        id: mode
-        run: echo "is_deploy=${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' }}" >> "$GITHUB_OUTPUT"
-
       - uses: actions/checkout@v7
 
       - name: Ruby·Bundler(Gemfile.lock)
@@ -73,9 +91,7 @@ jobs:
         run: node scripts/build-pdf.mjs --site _site --public "$PUBLIC_URL" --out _site/resume.pdf
 
       - name: 기본 PDF 검증
-        run: |
-          cp _site/about/index.html _site/index.html
-          node scripts/verify-pdf.mjs --pdf _site/resume.pdf --html _site/index.html --public "$PUBLIC_URL"
+        run: node scripts/verify-pdf.mjs --pdf _site/resume.pdf --html _site/index.html --public "$PUBLIC_URL"
 
       - name: 링크·기획 누출 검사
         run: node scripts/check-links.mjs --site _site
@@ -87,11 +103,11 @@ jobs:
         run: npx playwright test
 
       - name: 360px 모바일 캡처
-        if: steps.mode.outputs.is_deploy != 'true'
+        if: needs.mode.outputs.is_deploy != 'true'
         run: node scripts/capture-mobile.mjs --site _site --out captures
 
       - name: 산출물 site
-        if: steps.mode.outputs.is_deploy != 'true'
+        if: needs.mode.outputs.is_deploy != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: site
@@ -99,7 +115,7 @@ jobs:
           if-no-files-found: error
 
       - name: 산출물 resume-pdf
-        if: steps.mode.outputs.is_deploy != 'true'
+        if: needs.mode.outputs.is_deploy != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: resume-pdf
@@ -107,7 +123,7 @@ jobs:
           if-no-files-found: error
 
       - name: 산출물 mobile-captures
-        if: steps.mode.outputs.is_deploy != 'true'
+        if: needs.mode.outputs.is_deploy != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: mobile-captures
@@ -115,14 +131,14 @@ jobs:
           if-no-files-found: error
 
       - name: Pages 묶음 확인(같은 커밋의 HTML + PDF)
-        if: steps.mode.outputs.is_deploy == 'true'
+        if: needs.mode.outputs.is_deploy == 'true'
         run: |
           test -s _site/index.html
           test -s _site/resume.pdf
           echo "Pages 묶음 ${GITHUB_SHA}: _site/index.html, _site/resume.pdf" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Pages 아티팩트 업로드
-        if: steps.mode.outputs.is_deploy == 'true'
+        if: needs.mode.outputs.is_deploy == 'true'
         uses: actions/upload-pages-artifact@v4
         with:
           path: _site
@@ -131,6 +147,10 @@ jobs:
     needs: build
     if: needs.build.outputs.is_deploy == 'true'
     runs-on: ubuntu-24.04
+    # 건너뛰는 비배포 실행이 pages 그룹의 대기 배포를 밀어내지 않도록 그룹도 is_deploy로 정한다.
+    concurrency:
+      group: ${{ needs.build.outputs.is_deploy == 'true' && 'pages' || format('no-deploy-{0}', github.run_id) }}
+      cancel-in-progress: false
     permissions:
       pages: write
       id-token: write

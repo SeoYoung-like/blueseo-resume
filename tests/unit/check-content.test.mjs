@@ -114,13 +114,19 @@ test('Jekyll where 동일성: 빌드된 사이트마다 목록 카드 = 검사�
   for (const name of builtSites) {
     const dir = mkdtempSync(path.join(tmpdir(), 'check-content-where-'));
     try {
-      cpSync(path.join(REPO, 'docs'), dir, { recursive: true, filter: (src) => !/^(\d{3}-|\.jekyll-cache)/.test(path.relative(path.join(REPO, 'docs'), src)) });
-      if (name !== 'default') cpSync(path.join(SITE_FIX, name), dir, { recursive: true });
+      // fixture는 build-sites.sh가 그 빌드에 실제로 쓴 원고 사본(_fixture-docs/<이름>, .fixture-remove 반영)을 우선 쓴다.
+      const built = path.join(REPO, '_fixture-docs', name);
+      if (name !== 'default' && existsSync(path.join(built, '_data', 'resume.yml'))) cpSync(built, dir, { recursive: true });
+      else {
+        cpSync(path.join(REPO, 'docs'), dir, { recursive: true, filter: (src) => !/^(\d{3}-|\.jekyll-cache)/.test(path.relative(path.join(REPO, 'docs'), src)) });
+        if (name !== 'default') cpSync(path.join(SITE_FIX, name), dir, { recursive: true });
+      }
       const r = checkContent({ docsDir: dir });
       const missing = new Set(r.errors.filter((e) => e.code === 'missing-featured-id').map((e) => e.id));
       const featured = YAML.parse(readFileSync(path.join(dir, '_data', 'resume.yml'), 'utf8')).featured_project_ids ?? [];
       const permalinks = new Map();
-      for (const f of readdirSync(path.join(dir, 'projects')).filter((x) => x.endsWith('.md'))) {
+      const projectDir = path.join(dir, 'projects');
+      for (const f of existsSync(projectDir) ? readdirSync(projectDir).filter((x) => x.endsWith('.md')) : []) {
         const fm = YAML.parse(readFileSync(path.join(dir, 'projects', f), 'utf8').replace(/\r\n/g, '\n').split('\n---\n')[0].replace(/^---\n/, ''));
         permalinks.set(fm.id, fm.permalink);
       }

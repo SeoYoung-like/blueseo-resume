@@ -1,0 +1,2 @@
+# build-sites.sh: 공개 프로젝트 원고를 빌드 사본에서 지운다(목록 페이지 projects/index.html은 유지).
+projects/*.md

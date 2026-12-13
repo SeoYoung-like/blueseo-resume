@@ -1,7 +1,14 @@
 <!-- planning-doc-marker: blueseo-resume-planning -->
 # Quickstart & 수동 검수: GitHub Pages 이력서 (r4)
 
-§1의 명령은 Windows(PowerShell·Git Bash, Node 24, Docker `ruby:3.3-bookworm`)에서 실제로 실행해 확인했다(evidence T001·T006·T010·T028·T029·T037~T043). 같은 순서를 GitHub Actions(`.github/workflows/site.yml`)에서 실행한 결과와 §2 PR 검토 절차는 원격 실행 전이라 `unverified`다(T042). 실행 결과는 tasks.md의 evidence에 기록한다.
+§1 명령의 실제 실행 범위(Windows 11, Node 24.18, Docker `ruby:3.3-bookworm`, 2026-12-13 BATCH-007 B7-F-003 정정):
+
+- Jekyll 빌드 블록은 PowerShell·Git Bash 두 형태를 문서에서 그대로 꺼내 각각 실행했다(T048 F-002). `scripts/build-sites.sh` 블록도 두 형태로 실행했다(T014).
+- 잠금 갱신 블록은 Git Bash 형태만 실행했고, PowerShell 형태는 구문 검사만 했다(T048).
+- `npm ci`는 T001에서 실행했다. T043 연속 실행은 워크플로와 같은 `npm ci --no-audit --no-fund`를 썼다. `npx playwright install chromium`은 실행하지 않았다. 모든 E2E·PDF는 실행 프로세스에만 지정한 기존 브라우저 캐시(`PLAYWRIGHT_BROWSERS_PATH`, Playwright 1.66.0 Chromium)를 썼다(T001·T010).
+- 마지막 공통 블록에서 서빙 예제 줄은 두 셸에서 각각 실행했다(T014 F-004). PDF·검증·검사·E2E·캡처는 개별 작업 증거(T021·T024·T029·T037~T041)와 T043 연속 실행으로 확인했다. T043은 워크플로의 `run` 명령(`--site` 형태)을 `bash`로 실행했고 Jekyll 단계만 Docker로 대체했다. `build-pdf.mjs --url`·`check-links.mjs --prefix` 줄을 문서 그대로 실행한 기록은 없다. `capture-mobile.mjs --base`는 E2E가 빈 포트 주소로 실행한다(T038). 이 블록을 PowerShell에서 실행한 기록은 서빙 예제 외에는 없다.
+
+같은 순서를 GitHub Actions(`.github/workflows/site.yml`)에서 실행한 결과와 §2 PR 검토 절차는 원격 실행 전이라 `unverified`다(T042). 실행 결과는 tasks.md의 evidence에 기록한다.
 
 ## 1. 로컬 준비
 
@@ -27,7 +34,7 @@ Git Bash(Windows):
 MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/srv/site" -w /srv/site -e BUNDLE_PATH=/srv/site/.bundle/vendor -e BUNDLE_FROZEN=true ruby:3.3-bookworm bash -lc 'set -euo pipefail; bundle install; bundle exec jekyll build --source docs --destination _site --baseurl /blueseo-resume'
 ```
 
-E2E용 빌드(T010 확정, 2026-12-13): `scripts/build-sites.sh`가 같은 컨테이너에서 기본 사이트 `_site/`와 원고 fixture 사이트 `_site-<이름>/`(`tests/fixtures/sites/<이름>/`, 목록은 `tests/fixtures/README.md`)를 함께 빌드한다. `npx playwright test` 전에 실행한다.
+E2E용 빌드(T010 확정, 2026-12-13): `scripts/build-sites.sh`가 같은 컨테이너에서 기본 사이트 `_site/`와 원고 fixture 사이트 `_site-<이름>/`(`tests/fixtures/sites/<이름>/`, 목록은 `tests/fixtures/README.md`)를 함께 빌드한다. fixture마다 빌드에 쓴 원고(`_data`·`about.md`·`projects/`)는 `_fixture-docs/<이름>/`에 남아 캡처 시험이 같은 원고로 검사기를 실행한다(무시 대상). `npx playwright test` 전에 실행한다.
 
 ```powershell
 docker run --rm -v "${PWD}:/srv/site" -w /srv/site -e BUNDLE_PATH=/srv/site/.bundle/vendor -e BUNDLE_FROZEN=true ruby:3.3-bookworm bash scripts/build-sites.sh
@@ -63,7 +70,7 @@ node scripts/capture-mobile.mjs --base http://127.0.0.1:4173/blueseo-resume/ --o
 
 1. README의 경로에서 원고 수정 → 편집 브랜치 커밋 → PR.
 2. Actions 실행 요약에서 검사 결과와 `(더미)` 위치 표 확인.
-3. 실행 화면 Artifacts에서 `site`(웹 빌드), `resume-pdf`(압축 안 `resume.pdf`), `mobile-captures`(압축 안 `360-home.png`·`360-projects.png`·`360-project-detail.png`·`360-about.png`, 프로젝트가 없으면 상세 생략) 내려받아 확인.
+3. 실행 화면 Artifacts에서 `site`(웹 빌드), `resume-pdf`(압축 안 `resume.pdf`), `mobile-captures`(압축 안 `360-home.png`·`360-projects.png`·`360-project-detail.png`·`360-about.png`)를 내려받아 확인. 상세 캡처는 첫 대표 프로젝트(`featured_project_ids` 첫째)다. 대표 목록이 비어도 상세 원고(`docs/projects/*.md`)가 있으면 파일 이름순 첫 상세 원고로 4장을 만든다. 상세 원고와 대표 ID가 **모두** 없을 때만 `360-project-detail.png` 대신 생략 사유 `omitted-project-detail.txt`가 같은 압축에 들어간다(3장+사유, `scripts/capture-mobile.mjs`). 대표 ID에 상세 원고가 없거나 상세 페이지가 404이면 캡처 단계가 실패한다.
 4. 실패 시 요약의 원본 페이지·대상·ID를 고쳐 다시 커밋.
 
 ## 3. Windows Chrome·Edge 수동 PDF 점검표 (T044)
