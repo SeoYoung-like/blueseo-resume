@@ -33,7 +33,7 @@ async function stubPrint(page) {
 test.describe('인쇄 편집기(T032)', () => {
   test.beforeEach(async ({ page, sites }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto(await sites());
+    await page.goto(await sites('editor-layout'));
     await page.evaluate((k) => localStorage.removeItem(k), KEY);
   });
 
@@ -97,7 +97,7 @@ test.describe('인쇄 편집기(T032)', () => {
     const base = await titleTops(page);
     const noSpacer = await page.locator('#editor-sheet [data-print-block]').evaluateAll((els) => els.map((e) => getComputedStyle(e, '::before').content));
     expect(new Set(noSpacer)).toEqual(new Set(['none']));
-    const target = `exp-${readResume().experience[0].id}`;
+    const target = `exp-${readResume('editor-layout').experience[0].id}`;
     await choose(page, target);
     for (let i = 0; i < 4; i += 1) await page.locator('#space-plus').click();
     await expect(page.locator('#margin-value')).toHaveText('8mm');
@@ -161,7 +161,7 @@ test.describe('인쇄 편집기(T032)', () => {
 
   test('임시저장 → 새로고침 → 다시 열면 복원과 "저장됨 · 시각", 이후 변경은 "저장되지 않은 변경"', async ({ page }) => {
     await openEditor(page);
-    const exp = `exp-${readResume().experience[0].id}`;
+    const exp = `exp-${readResume('editor-layout').experience[0].id}`;
     await choose(page, exp);
     for (let i = 0; i < 4; i += 1) await page.locator('#space-plus').click();
     await expect(page.locator('#editor-status')).toHaveText('저장되지 않은 변경');
@@ -222,7 +222,7 @@ test.describe('인쇄 편집기(T032)', () => {
 
   test('인쇄 / PDF 저장: 호출 시점 body.print-editing·출력 복사본에 적용값, 취소(반환) 후 편집 상태 유지, afterprint 뒤 정리', async ({ page }) => {
     await openEditor(page);
-    const exp = `exp-${readResume().experience[0].id}`;
+    const exp = `exp-${readResume('editor-layout').experience[0].id}`;
     await choose(page, exp);
     for (let i = 0; i < 4; i += 1) await page.locator('#space-plus').click();
     await choose(page, 'proj-sample-support-triage');
@@ -294,7 +294,7 @@ test.describe('인쇄 편집기(T032)', () => {
 test.describe('순서 변경 원고(T032, data-model §3)', () => {
   test('print-reorder: 저장본 ID로 복원, 현재 첫 경력·첫 대표 블록이 섹션 제목을 가진다', async ({ page, sites }) => {
     const reorder = readResume('print-reorder');
-    const commerce = `exp-${readResume().experience[0].id}`;
+    const commerce = `exp-${readResume('editor-layout').experience[0].id}`;
     const saved = JSON.stringify({ version: 1, savedAt: '2026-12-10T12:00:00.000Z', blocks: { [commerce]: { spaceBeforeMm: 8, startNewPage: false }, 'proj-sample-support-triage': { spaceBeforeMm: 0, startNewPage: true }, 'proj-sample-policy-rag': { spaceBeforeMm: 4, startNewPage: false }, 'exp-gone': { spaceBeforeMm: 2, startNewPage: false } } });
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(await sites('print-reorder'));

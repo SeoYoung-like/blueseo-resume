@@ -37,6 +37,8 @@ fixture 본문. 인라인 코드 `Recall@5`를 포함한다.
 
 ## 속성 있는 표
 
+<table-of-contents id="fixture-toc">이 요소는 표와 이름 접두사만 같다.</table-of-contents>
+
 <table class="data-table" summary="fixture">
   <thead><tr><th>속성 표 열 A</th><th>속성 표 열 B</th></tr></thead>
   <tbody><tr><td>AnotherVeryLongUnbrokenTokenInsideAnAttributedHtmlTable</td><td>속성이 있는 HTML 표도 자체 스크롤 영역 안에 있어야 한다.</td></tr></tbody>

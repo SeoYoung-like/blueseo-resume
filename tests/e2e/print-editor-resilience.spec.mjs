@@ -52,7 +52,7 @@ test.describe('저장소 차단·실패(T034)', () => {
   test('localStorage 속성 접근 자체가 SecurityError: 열기에서 기본 배치·실패 상태, 조절·인쇄 계속, 저장도 실패 상태', async ({ page, sites }) => {
     const errors = collectErrors(page);
     await page.addInitScript(BLOCKERS['localStorage 속성 접근 자체가 SecurityError']);
-    await page.goto(await sites());
+    await page.goto(await sites('editor-layout'));
     await openEditor(page);
     expect(await allDefault(page)).toBe(true);
     await expect(page.locator('#editor-status')).toHaveText(FAIL);
@@ -67,7 +67,7 @@ test.describe('저장소 차단·실패(T034)', () => {
   });
 
   test('getItem 예외: 열기에서 기본 배치·실패 상태, 조절·인쇄 계속', async ({ page, sites }) => {
-    const url = await sites();
+    const url = await sites('editor-layout');
     await page.goto(url);
     await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ version: 1, savedAt: '2026-12-10T12:00:00.000Z', blocks: { summary: { spaceBeforeMm: 8, startNewPage: false } } })), KEY);
     await page.addInitScript(BLOCKERS['getItem SecurityError']);
@@ -80,7 +80,7 @@ test.describe('저장소 차단·실패(T034)', () => {
 
   test('setItem 예외: 조절 값 유지, 임시저장은 실패 상태, 계속 조절·인쇄', async ({ page, sites }) => {
     await page.addInitScript(BLOCKERS['setItem QuotaExceededError']);
-    await page.goto(await sites());
+    await page.goto(await sites('editor-layout'));
     await page.evaluate((k) => localStorage.removeItem(k), KEY);
     await openEditor(page);
     await expect(page.locator('#editor-status')).toHaveText('');
@@ -95,7 +95,7 @@ test.describe('저장소 차단·실패(T034)', () => {
   });
 
   test('removeItem 예외: 초기화는 기본 배치를 표시하고 실패 상태', async ({ page, sites }) => {
-    await page.goto(await sites());
+    await page.goto(await sites('editor-layout'));
     await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ version: 1, savedAt: '2026-12-10T12:00:00.000Z', blocks: { summary: { spaceBeforeMm: 8, startNewPage: false }, 'section-skills': { spaceBeforeMm: 0, startNewPage: true } } })), KEY);
     await page.addInitScript(BLOCKERS['removeItem SecurityError']);
     await page.reload();
@@ -115,7 +115,7 @@ test.describe('손상 저장값(T034)', () => {
 
   const put = async (page, sites, value) => {
     const errors = collectErrors(page);
-    await page.goto(await sites());
+    await page.goto(await sites('editor-layout'));
     await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, value]);
     await page.reload();
     await openEditor(page);
@@ -137,7 +137,7 @@ test.describe('손상 저장값(T034)', () => {
   }
 
   test('블록 단위 오류: 오류 블록만 기본값, 나머지 복원', async ({ page, sites }) => {
-    const exp = `exp-${readResume().experience[0].id}`;
+    const exp = `exp-${readResume('editor-layout').experience[0].id}`;
     const errors = await put(page, sites, JSON.stringify({ version: 1, savedAt: '2026-12-10T12:00:00.000Z', blocks: { summary: { spaceBeforeMm: 25, startNewPage: false }, [exp]: { spaceBeforeMm: 8, startNewPage: false }, 'section-skills': { spaceBeforeMm: 2, startNewPage: 'yes' }, 'proj-sample-support-triage': { spaceBeforeMm: 0, startNewPage: true } } }));
     const state = await page.locator('#editor-sheet [data-print-block]').evaluateAll((els) => Object.fromEntries(els.map((e) => [e.dataset.printBlock, [e.style.getPropertyValue('--pe-extra') || '0mm', e.classList.contains('pe-break')]])));
     expect(state.summary).toEqual(['0mm', false]);
@@ -163,7 +163,7 @@ test.describe('JS 비활성(T034, 특성화)', () => {
   test.use({ javaScriptEnabled: false });
   for (const [path, check] of [['', 'main#resume h1'], ['projects/', 'main h1'], ['about/', 'main h1']]) {
     test(`/${path}: 본문·메뉴 표시, PDF로 저장 미표시, 홈에는 기본 PDF 다운로드`, async ({ page, sites }) => {
-      await page.goto(`${await sites()}${path}`);
+      await page.goto(`${await sites('editor-layout')}${path}`);
       await expect(page.locator(check)).toBeVisible();
       await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(3);
       await expect(page.getByRole('button', { name: 'PDF로 저장' })).toHaveCount(0);

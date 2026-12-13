@@ -17,7 +17,7 @@ async function openDetail(page, sites, name, project) {
 test.describe('프로젝트 목록', () => {
   test('카드 수·순서가 featured_project_ids이고 카드마다 제목·요약·상세 링크가 있다', async ({ page, sites }) => {
     await openList(page, sites);
-    const { featured_project_ids: ids } = readResume();
+    const { featured_project_ids: ids = [] } = readResume();
     const projects = readProjects();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('프로젝트');
     const cards = page.locator('main .project-card');
@@ -27,7 +27,7 @@ test.describe('프로젝트 목록', () => {
     const links = cards.getByRole('link', { name: /상세 보기/ });
     expect(await links.evaluateAll((as) => as.map((a) => a.getAttribute('href'))))
       .toEqual(ids.map((id) => `/blueseo-resume${projects.get(id).permalink}`));
-    await expect(page.locator('main .empty')).toHaveCount(0);
+    await expect(page.locator('main .empty')).toHaveCount(ids.length === 0 ? 1 : 0);
   });
 
   test('메뉴는 프로젝트만 aria-current="page"다', async ({ page, sites }) => {
@@ -79,11 +79,11 @@ test.describe('프로젝트 목록', () => {
 });
 
 test.describe('프로젝트 상세', () => {
-  test('기본 원고 상세 직접 진입: 프로젝트 메뉴 활성, 제목 H1 한 번, 요약·메타·본문 순', async ({ page, sites }) => {
-    const projects = readProjects();
-    for (const id of readResume().featured_project_ids) {
+  test('fixture 상세 직접 진입: 프로젝트 메뉴 활성, 제목 H1 한 번, 요약·메타·본문 순', async ({ page, sites }) => {
+    const projects = readProjects('editor-layout');
+    for (const id of readResume('editor-layout').featured_project_ids) {
       const p = projects.get(id);
-      const res = await page.goto(await sites() + p.permalink.replace(/^\//, ''));
+      const res = await page.goto(await sites('editor-layout') + p.permalink.replace(/^\//, ''));
       expect(res.status()).toBe(200);
       const nav = page.getByRole('navigation', { name: '주 메뉴' });
       await expect(nav.locator('[aria-current="page"]')).toHaveText('프로젝트');
@@ -125,6 +125,8 @@ test.describe('프로젝트 상세', () => {
     const parents = await page.locator('main :is(table, pre)').evaluateAll((els) => els.map((el) => `${el.tagName.toLowerCase()}<${el.parentElement.className}:${el.parentElement.children.length}`));
     expect(parents).toEqual(['table<scroll-box table-box:1', 'table<scroll-box table-box:1', 'pre<scroll-box code-box:1', 'pre<scroll-box code-box:1']);
     await expect(page.locator('main table.data-table')).toHaveAttribute('summary', 'fixture');
+    await expect(page.locator('main table-of-contents#fixture-toc')).toHaveCount(1);
+    await expect(page.locator('main .scroll-box table-of-contents')).toHaveCount(0);
     // 이스케이프된 표 태그 리터럴(인라인 코드·코드 블록)은 그대로 글자다
     await expect(page.locator('main p code', { hasText: '<table class="x">' })).toHaveCount(1);
     await expect(page.locator('main pre code').first()).toContainText('<table class="x"><tr><td>');

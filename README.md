@@ -45,7 +45,12 @@
    | `resume-pdf.zip` | `resume.pdf`(기본 PDF 다운로드 파일) |
    | `mobile-captures.zip` | `360-home.png`, `360-projects.png`, `360-project-detail.png`, `360-about.png`. 상세 원고와 대표 ID가 모두 없을 때만 상세 캡처 대신 생략 사유 `omitted-project-detail.txt` |
 
-5. 검사가 통과하면 PR을 `main`에 병합합니다. `main` 반영 실행은 같은 커밋의 웹 사이트와 `resume.pdf`를 하나의 GitHub Pages 아티팩트로 배포합니다. 검사 중 하나라도 실패하면 배포하지 않고 이전 배포가 그대로 남습니다. 첫 배포 전에 저장소 **Settings → Pages**의 Source를 **GitHub Actions**로 지정해야 합니다.
+5. 검사가 통과하면 PR을 `main`에 병합합니다. `main`에 반영할 때는 사이트와 PDF를 검증합니다. 공개할 버전은 아래 절차로 직접 게시합니다.
+
+### 사이트 공개 설정
+
+- **공개하기** · 첫 게시 전에 **Settings → Pages**의 Source를 **GitHub Actions**로 지정합니다. **Actions → site → Run workflow**에서 `main`을 선택하고 **GitHub Pages에 이력서 공개**를 체크한 뒤 실행합니다. 같은 커밋의 사이트와 PDF가 모든 검사를 통과하면 게시됩니다.
+- **공개 끄기** · 진행 중인 게시 실행이 있으면 먼저 끝났는지 확인합니다. **Settings → Pages**에서 사이트 주소 옆의 메뉴를 열고 **Unpublish site**를 선택합니다. 저장소 파일과 설정은 유지됩니다. 다시 공개할 때는 같은 수동 실행을 사용합니다. [GitHub Pages 게시 취소](https://docs.github.com/en/pages/getting-started-with-github-pages/unpublishing-a-github-pages-site)
 
 ### 검사 실패 시 조치
 

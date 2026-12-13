@@ -183,7 +183,7 @@ GitHub Pages(`https://seoyoung-like.github.io/blueseo-resume/`, 원격 `SeoYoung
 - **FR-052**: 빌드 결과의 사이트 내부 링크(`href`, `src`, `srcset`) — 상대 경로, `baseurl` 접두 경로, 공개 사이트 절대 URL(`https://seoyoung-like.github.io/blueseo-resume/...`) — 가 존재하지 않는 파일이나 대상 페이지에 없는 조각 식별자(`#id`)를 가리키면 검사를 실패시킨다. 같은 사이트 다른 저장소 경로와 외부 링크는 첫 버전 실패 대상이 아니다.
 - **FR-053**: `featured_project_ids`의 각 ID에 대응하는 상세 원고(`id` front matter)가 없거나 ID가 중복되면 검사를 실패시킨다.
 - **FR-054**: 원고 파일(`docs/_data/resume.yml`, `docs/about.md`, `docs/projects/*.md`)에 `(더미)`가 남은 위치(파일, 줄 또는 YAML 경로, 문구)를 Actions 요약에 표시하되 실패로 처리하지 않는다. 기획 폴더는 보고 대상이 아니다.
-- **FR-055**: `main` push(반영) 워크플로는 같은 커밋의 Jekyll 빌드와 PDF를 하나의 Pages 아티팩트로 배포하며, 빌드·PDF 생성·검증·검사 중 하나라도 실패하면 배포 job을 실행하지 않는다. (`main` 대상 수동 재배포는 필수 요구가 아닌 운영 선택 D-09이며 같은 조건을 따른다.)
+- **FR-055**: `main`을 대상으로 공개를 명시한 수동 실행에서 같은 커밋의 Jekyll 빌드와 PDF를 하나의 Pages 아티팩트로 배포한다. 빌드·PDF 생성·검증·검사 중 하나라도 실패하면 배포 job을 건너뛴다. `main` 반영과 PR에서는 검사를 수행한다. 공개를 끌 때는 GitHub Pages의 게시 취소를 사용한다.
 - **FR-056**: 기획 문서 폴더(`docs/001-*` 등 `docs/NNN-*`)와 저장소 내부 파일은 사이트 빌드 결과에 포함되지 않아야 하며, 기획 폴더 원본이 다른 경로(`permalink` 지정 등)로 출력돼도 검출해 실패시킨다(기획 문서 고유 표식 검사).
 
 **비기능**

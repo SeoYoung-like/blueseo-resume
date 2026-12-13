@@ -3,9 +3,9 @@
 # | 이벤트                        | 업로드                                   | 후속 job                  |
 # |-------------------------------|------------------------------------------|---------------------------|
 # | pull_request(main 대상)       | site · resume-pdf · mobile-captures      | deploy-dry-run            |
-# | push main                     | Pages 아티팩트(_site + resume.pdf)       | deploy                    |
-# | workflow_dispatch main        | push main과 같음(운영 선택 D-09)          | deploy                    |
-# | workflow_dispatch main 외     | PR과 같음(캡처 포함)                      | deploy-dry-run            |
+# | push main                     | site · resume-pdf · mobile-captures      | deploy-dry-run            |
+# | main 수동 실행 + publish 선택 | Pages 아티팩트(_site + resume.pdf)       | deploy                    |
+# | 그 밖의 수동 실행             | site · resume-pdf · mobile-captures      | deploy-dry-run            |
 #
 # 배포 여부는 mode job이 scripts/deploy-mode.mjs로 한 번 계산한 is_deploy 하나로 판단한다(업로드 단계와 후속 job 모두).
 # Actions 식의 ==는 대소문자를 무시하므로(refs/heads/Main도 main과 같다고 본다) 판정은 런너의 정확 비교로 한다(B7-F-001).
@@ -20,6 +20,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: GitHub Pages에 이력서 공개
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -43,9 +48,10 @@ jobs:
         with:
           node-version: '24'
 
-      # 입력은 런너 기본 환경 변수 GITHUB_EVENT_NAME·GITHUB_REF뿐이다(식 치환 없음).
       - name: 배포 여부 판정(is_deploy, 대소문자 구별)
         id: mode
+        env:
+          PUBLISH_PAGES: ${{ inputs.publish == true }}
         run: node scripts/deploy-mode.mjs
 
   build:

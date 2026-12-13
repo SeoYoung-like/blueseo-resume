@@ -23,7 +23,7 @@ const SAMPLE = '홍길동 경력 대표 프로젝트 2024.03–2024.12 (더미)'
 
 /**
  * @param {{ url: string, publicBase?: string, out: string, browser?: import('playwright').Browser }} options
- * @returns {Promise<{ out: string, links: number, fontLoaded: boolean, storageItems: number }>}
+ * @returns {Promise<{ out: string, links: number, fontLoaded: boolean, storageItems: number | null }>}
  */
 export async function buildPdf({ url, publicBase = DEFAULT_PUBLIC, out, browser }) {
   const ownBrowser = !browser;
@@ -42,7 +42,14 @@ export async function buildPdf({ url, publicBase = DEFAULT_PUBLIC, out, browser 
     }, [FONT, SAMPLE]);
     const fontLoaded = faces.length > 0 && faces.every((f) => f.family === FAMILY && f.status === 'loaded');
     if (!fontLoaded) throw new Error(`본문 글꼴을 불러오지 못했습니다: ${FAMILY}(일치한 FontFace ${JSON.stringify(faces)}). 대체 글꼴로 출력하지 않습니다.`);
-    const storageItems = await page.evaluate(() => localStorage.length);
+    const storageItems = await page.evaluate(() => {
+      try {
+        return localStorage.length;
+      } catch (error) {
+        if (error.name !== 'SecurityError') throw error;
+        return null;
+      }
+    });
     const pageUrl = page.url();
     const hrefs = await page.$$eval('a[href]', (anchors) => anchors.map((a) => a.getAttribute('href')));
     const rewritten = hrefs.map((href) => toPublicUrl(href, pageUrl, publicBase));

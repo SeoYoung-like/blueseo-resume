@@ -3,7 +3,7 @@
 # Docker 공식 ruby:3.3-bookworm 컨테이너 안에서 저장소 루트를 작업 폴더로 실행한다.
 #
 # fixture 빌드: docs/를 컨테이너 임시 폴더에 복사(기획 폴더 NNN-* 제외)한 뒤
-# tests/fixtures/sites/<이름>/.fixture-remove가 있으면 거기 적힌 경로(docs 기준 상대 glob, 한 줄에 하나, # 주석)를 지우고,
+# .fixture-remove에 projects/*.md가 있으면 임시 사본의 프로젝트 Markdown만 지우고,
 # tests/fixtures/sites/<이름>/의 파일을 같은 상대 경로에 덮어쓰고 같은 baseurl로 빌드한다.
 # 빌드에 쓴 원고(_data, about.md, projects/)는 그대로 _fixture-docs/<이름>/에 남긴다(시험이 같은 원고로 검사기를 실행).
 # 저장소에는 결과 _site-<이름>/과 _fixture-docs/<이름>/만 남는다(.gitignore 대상).
@@ -18,20 +18,30 @@ for dir in tests/fixtures/sites/*/; do
   name="$(basename "$dir")"
   src="$(mktemp -d)"
   tar -C docs --exclude='./[0-9][0-9][0-9]-*' --exclude='./.jekyll-cache' -cf - . | tar -C "$src" -xf -
+  if [ -L "$src/projects" ]; then
+    echo "프로젝트 폴더는 임시 사본 안의 실제 폴더여야 합니다($name)." >&2
+    exit 1
+  fi
   if [ -f "$dir.fixture-remove" ]; then
     while IFS= read -r line || [ -n "$line" ]; do
       line="${line%$'\r'}"
       case "$line" in ''|'#'*) continue ;; esac
-      case "$line" in /*|*..*) echo "잘못된 .fixture-remove 경로($name): $line" >&2; exit 1 ;; esac
-      matched=0
-      for target in "$src"/$line; do
-        [ -e "$target" ] || continue
-        rm -rf -- "$target"
-        matched=1
+      if [ "$line" != 'projects/*.md' ]; then
+        echo "지원하지 않는 fixture 제거 대상($name): $line" >&2
+        exit 1
+      fi
+      for target in "$src"/projects/*.md; do
+        [ -f "$target" ] && [ ! -L "$target" ] || continue
+        rm -f -- "$target"
       done
-      [ "$matched" = 1 ] || { echo ".fixture-remove 경로가 원고에 없음($name): $line" >&2; exit 1; }
     done < "$dir.fixture-remove"
   fi
+  case "$name" in
+    contact-change|home-edge|no-activities|print-boundary|print-reorder|project-full|resume-long|resume-real)
+      mkdir -p "$src/projects"
+      cp -a tests/fixtures/sites/editor-layout/projects/. "$src/projects/"
+      ;;
+  esac
   cp -a "$dir". "$src"/
   rm -f "$src/.fixture-remove"
   echo "### fixture: $name"

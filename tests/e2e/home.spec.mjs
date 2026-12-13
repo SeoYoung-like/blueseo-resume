@@ -35,7 +35,7 @@ test.describe('홈 기본 빌드', () => {
       page.locator('#open-editor'),
       page.getByRole('heading', { level: 2, name: '소개' }),
       page.getByRole('heading', { level: 2, name: '경력' }),
-      page.getByRole('heading', { level: 2, name: '대표 프로젝트' }),
+      ...((resume.featured_project_ids ?? []).length > 0 ? [page.getByRole('heading', { level: 2, name: '대표 프로젝트' })] : []),
       page.getByRole('heading', { level: 2, name: '기술' }),
       page.getByRole('heading', { level: 2, name: '활동' }),
       page.getByRole('heading', { level: 2, name: '학력' }),
@@ -52,8 +52,8 @@ test.describe('홈 기본 빌드', () => {
   });
 
   test('(b) (더미) 연락처 4개는 원고 글자 그대로의 일반 텍스트이고 링크가 아니다', async ({ page, sites }) => {
-    await openHome(page, sites);
-    const contact = readResume().profile.contact;
+    await openHome(page, sites, 'editor-layout');
+    const contact = readResume('editor-layout').profile.contact;
     const items = page.locator('main#resume ul.contact > li');
     await expect(items).toHaveText(CONTACT_KEYS.map((k) => contact[k]));
     for (const k of CONTACT_KEYS) expect(contact[k].startsWith('(더미)')).toBe(true);
@@ -64,12 +64,13 @@ test.describe('홈 기본 빌드', () => {
     await openHome(page, sites);
     const resume = readResume();
     const projects = readProjects();
+    const ids = resume.featured_project_ids ?? [];
     const rows = page.locator('#featured .project-row');
-    await expect(rows).toHaveCount(resume.featured_project_ids.length);
-    await expect(rows.locator('h3')).toHaveText(resume.featured_project_ids.map((id) => expectedTitle(projects.get(id))));
-    await expect(rows.locator('.print-lead > p:last-child')).toHaveText(resume.featured_project_ids.map((id) => projects.get(id).summary));
+    await expect(rows).toHaveCount(ids.length);
+    await expect(rows.locator('h3')).toHaveText(ids.map((id) => expectedTitle(projects.get(id))));
+    await expect(rows.locator('.print-lead > p:last-child')).toHaveText(ids.map((id) => projects.get(id).summary));
     const hrefs = await rows.getByRole('link', { name: /상세 보기/ }).evaluateAll((as) => as.map((a) => a.getAttribute('href')));
-    expect(hrefs).toEqual(resume.featured_project_ids.map((id) => `/blueseo-resume${projects.get(id).permalink}`));
+    expect(hrefs).toEqual(ids.map((id) => `/blueseo-resume${projects.get(id).permalink}`));
   });
 
   test('(g) main#resume의 data-print-block 목록이 data-model §3 ID와 같고 고유하다', async ({ page, sites }) => {
@@ -100,7 +101,11 @@ test.describe('홈 기본 빌드', () => {
 
   test('D2: 첫 대표 프로젝트의 .print-lead에 섹션 제목·제목·요약이 있고 다음 항목에는 섹션 제목이 없다', async ({ page, sites }) => {
     await openHome(page, sites);
-    const [firstId, ...restIds] = readResume().featured_project_ids;
+    const [firstId, ...restIds] = readResume().featured_project_ids ?? [];
+    if (!firstId) {
+      await expect(page.locator('[data-print-block^="proj-"]')).toHaveCount(0);
+      return;
+    }
     const p = readProjects().get(firstId);
     const lead = page.locator(`[data-print-block="proj-${firstId}"]`);
     await expect(lead.getByRole('heading', { level: 2 })).toHaveText('대표 프로젝트');

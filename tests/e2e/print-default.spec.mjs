@@ -75,7 +75,7 @@ async function pinLeadsAtPageEnd(page, ids) {
 
 test.describe('기본 인쇄(홈)', () => {
   test('화면 전용(메뉴·PDF 버튼·다운로드)은 숨기고, 흰 배경·진한 글자·밑줄 링크, URL 병기와 0mm 공간 요소 없음', async ({ page, sites }) => {
-    await openForPrint(page, await sites());
+    await openForPrint(page, await sites('editor-layout'));
     const s = await page.evaluate(() => {
       const style = (el, pseudo) => getComputedStyle(el, pseudo);
       const rgb = (c) => c.match(/\d+/g).slice(0, 3).map(Number);

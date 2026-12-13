@@ -16,7 +16,7 @@ const outlined = (page) => page.evaluate(() => [...document.querySelectorAll('#e
 test.describe('D2 편집기 형태(T049)', () => {
   test('오버레이: 모달 전체 화면, 열린 동안 공개 페이지 inert·배경 스크롤 고정, 닫으면 원래 스크롤 위치와 포커스', async ({ page, sites }) => {
     await page.setViewportSize({ width: 768, height: 700 });
-    await page.goto(await sites());
+    await page.goto(await sites('editor-layout'));
     await page.evaluate(() => window.scrollTo(0, 120));
     const y = await page.evaluate(() => window.scrollY);
     expect(y).toBeGreaterThan(0);
@@ -58,7 +58,7 @@ test.describe('D2 편집기 형태(T049)', () => {
   for (const width of [360, 1280]) {
     test(`${width}px 포커스 가둠: 마지막 도구 다음은 첫 도구, 제목·첫 도구에서 Shift+Tab은 마지막`, async ({ page, sites }) => {
       await page.setViewportSize({ width, height: 800 });
-      await page.goto(await sites());
+      await page.goto(await sites('editor-layout'));
       await openEditor(page);
       await page.keyboard.press('Shift+Tab');
       await expect(page.locator('#print-layout')).toBeFocused();
@@ -78,7 +78,7 @@ test.describe('D2 편집기 형태(T049)', () => {
 
   test('D1-04 선택 상자: 화살표 앞 32px·말줄임, 옵션에 이름·여백·나눔, 보조행에 전체 이름(360px)', async ({ page, sites }) => {
     await page.setViewportSize({ width: 360, height: 800 });
-    await page.goto(await sites());
+    await page.goto(await sites('editor-layout'));
     await openEditor(page);
     const select = page.locator('#print-block-select');
     await select.selectOption(LONG);
@@ -107,7 +107,7 @@ test.describe('D2 편집기 형태(T049)', () => {
   for (const width of [360, 768, 1119]) {
     test(`D1-05 ${width}px: 미리보기에서 보기 → 선택 묶음 스크롤·포커스, 편집 도구로 → 선택 상자 복귀`, async ({ page, sites }) => {
       await page.setViewportSize({ width, height: 700 });
-      await page.goto(await sites());
+      await page.goto(await sites('editor-layout'));
       await openEditor(page);
       await page.locator('#print-block-select').selectOption('section-certifications');
       const jump = page.locator('#view-selected');
@@ -131,7 +131,7 @@ test.describe('D2 편집기 형태(T049)', () => {
   for (const width of [360, 768]) {
     test(`D1-05 ${width}px 키보드만: 미리보기에서 보기(Enter) → 선택 묶음 포커스에서 Tab은 편집 도구로, Shift+Tab도 대화상자 안, Enter로 선택 상자 복귀`, async ({ page, sites }) => {
       await page.setViewportSize({ width, height: 520 });
-      await page.goto(await sites());
+      await page.goto(await sites('editor-layout'));
       await openEditor(page);
       const id = 'section-certifications';
       await page.locator('#print-block-select').selectOption(id);
@@ -169,7 +169,7 @@ test.describe('D2 편집기 형태(T049)', () => {
   for (const width of [1119, 1120, 1280]) {
     test(`F-006 ${width}px 스크롤바가 폭을 차지할 때: ${width < 1120 ? '좁은 화면 이동·복귀' : '두 열·이동 버튼 없음·아래쪽 선택 묶음 자동 노출'}`, async ({ page, sites }) => {
       await page.setViewportSize({ width, height: 700 });
-      await page.goto(await sites());
+      await page.goto(await sites('editor-layout'));
       await page.addStyleTag({ content: '#print-editor { scrollbar-gutter: stable; } #print-editor::-webkit-scrollbar { width: 17px; } #print-editor::-webkit-scrollbar-thumb { background: #94a3b8; }' });
       await openEditor(page);
       const env = await page.evaluate(() => ({ vw: innerWidth, client: document.querySelector('#print-editor').clientWidth, wide: matchMedia('(min-width: 1120px)').matches }));
@@ -206,9 +206,9 @@ test.describe('D2 편집기 형태(T049)', () => {
   for (const width of [360, 1120]) {
     test(`D2-01 ${width}px: 첫·후속 대표 항목과 첫 경력을 각각 고르면 항목 전체 하나만 테두리, 상세 보기 포함`, async ({ page, sites }) => {
       await page.setViewportSize({ width, height: 800 });
-      await page.goto(await sites());
+      await page.goto(await sites('editor-layout'));
       await openEditor(page);
-      for (const id of ['proj-sample-policy-rag', 'proj-sample-support-triage', `exp-${readResume().experience[0].id}`, 'summary']) {
+      for (const id of ['proj-sample-policy-rag', 'proj-sample-support-triage', `exp-${readResume('editor-layout').experience[0].id}`, 'summary']) {
         await page.locator('#print-block-select').selectOption(id);
         const item = id.startsWith('proj-') || id.startsWith('exp-') ? 'ARTICLE' : 'DIV';
         expect(await outlined(page), id).toEqual([{ block: id, tag: item }]);
@@ -230,7 +230,7 @@ test.describe('D2 편집기 형태(T049)', () => {
   for (const width of [1120, 1280]) {
     test(`D1-05 ${width}px: 두 열, 이동 버튼 없음, 선택하면 미리보기의 선택 묶음이 보이고 표시된다`, async ({ page, sites }) => {
       await page.setViewportSize({ width, height: 700 });
-      await page.goto(await sites());
+      await page.goto(await sites('editor-layout'));
       await openEditor(page);
       await expect(page.locator('#view-selected')).toBeHidden();
       await expect(page.locator('#back-to-tools')).toBeHidden();
@@ -253,7 +253,7 @@ test.describe('D2 편집기 형태(T049)', () => {
     mkdirSync(dir, { recursive: true });
     for (const [width, height] of [[360, 800], [768, 900], [1120, 900], [1280, 900]]) {
       await page.setViewportSize({ width, height });
-      await page.goto(await sites());
+      await page.goto(await sites('editor-layout'));
       await page.evaluate((k) => localStorage.removeItem(k), 'resume-print-layout:v1:/blueseo-resume/');
       await openEditor(page);
       await page.locator('#print-block-select').selectOption(LONG);

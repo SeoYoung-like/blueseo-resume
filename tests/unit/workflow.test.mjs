@@ -20,16 +20,18 @@ const wf = () => YAML.parse(readFileSync(FILE, 'utf8'));
 // 이벤트별 github 문맥(plan §5 표의 네 행 + PR의 merge ref) + 정확 비교 경계(대소문자·유사 문자·태그·PR).
 const EVENTS = {
   pr: { event_name: 'pull_request', ref: 'refs/pull/7/merge' },
-  push_main: { event_name: 'push', ref: 'refs/heads/main' },
+  push_main: { event_name: 'push', ref: 'refs/heads/main', publish: 'true' },
   dispatch_main: { event_name: 'workflow_dispatch', ref: 'refs/heads/main' },
-  dispatch_branch: { event_name: 'workflow_dispatch', ref: 'refs/heads/edit-resume' },
-  dispatch_Main: { event_name: 'workflow_dispatch', ref: 'refs/heads/Main' },
-  dispatch_MAIN: { event_name: 'workflow_dispatch', ref: 'refs/heads/MAIN' },
-  dispatch_lookalike: { event_name: 'workflow_dispatch', ref: 'refs/heads/Mᴀin' },
-  dispatch_tag_main: { event_name: 'workflow_dispatch', ref: 'refs/tags/main' },
+  dispatch_main_off: { event_name: 'workflow_dispatch', ref: 'refs/heads/main', publish: 'false' },
+  dispatch_main_publish: { event_name: 'workflow_dispatch', ref: 'refs/heads/main', publish: 'true' },
+  dispatch_branch: { event_name: 'workflow_dispatch', ref: 'refs/heads/edit-resume', publish: 'true' },
+  dispatch_Main: { event_name: 'workflow_dispatch', ref: 'refs/heads/Main', publish: 'true' },
+  dispatch_MAIN: { event_name: 'workflow_dispatch', ref: 'refs/heads/MAIN', publish: 'true' },
+  dispatch_lookalike: { event_name: 'workflow_dispatch', ref: 'refs/heads/Mᴀin', publish: 'true' },
+  dispatch_tag_main: { event_name: 'workflow_dispatch', ref: 'refs/tags/main', publish: 'true' },
   pr_head_main: { event_name: 'pull_request', ref: 'refs/heads/main' },
 };
-const DEPLOY = { pr: false, push_main: true, dispatch_main: true, dispatch_branch: false, dispatch_Main: false, dispatch_MAIN: false, dispatch_lookalike: false, dispatch_tag_main: false, pr_head_main: false };
+const DEPLOY = { pr: false, push_main: false, dispatch_main: false, dispatch_main_off: false, dispatch_main_publish: true, dispatch_branch: false, dispatch_Main: false, dispatch_MAIN: false, dispatch_lookalike: false, dispatch_tag_main: false, pr_head_main: false };
 
 const steps = (w) => w.jobs.build.steps;
 const byUse = (w, prefix) => steps(w).filter((s) => String(s.uses ?? '').startsWith(prefix));
@@ -57,7 +59,7 @@ function isDeployFor(w, github) {
     const r = spawnSync(process.execPath, [m[1]], {
       cwd: REPO,
       encoding: 'utf8',
-      env: { ...process.env, GITHUB_EVENT_NAME: github.event_name, GITHUB_REF: github.ref, GITHUB_OUTPUT: output },
+      env: { ...process.env, GITHUB_EVENT_NAME: github.event_name, GITHUB_REF: github.ref, GITHUB_OUTPUT: output, PUBLISH_PAGES: github.publish },
     });
     assert.equal(r.status, 0, r.stderr);
     const lines = readFileSync(output, 'utf8').trim().split('\n');
@@ -78,14 +80,15 @@ test('트리거 3종: main 대상 PR, main push, 수동 실행', () => {
   assert.deepEqual(Object.keys(w.on).sort(), ['pull_request', 'push', 'workflow_dispatch']);
   assert.deepEqual(w.on.pull_request.branches, ['main']);
   assert.deepEqual(w.on.push.branches, ['main']);
+  assert.equal(w.on.workflow_dispatch.inputs.publish.type, 'boolean');
+  assert.equal(w.on.workflow_dispatch.inputs.publish.default, false);
 });
 
-test('is_deploy는 mode job의 스크립트 하나에서 정확 비교로 계산: push·수동 main만 true, Main·MAIN·Mᴀin·태그·PR·main 외 수동은 false', () => {
+test('공개를 선택한 main 수동 실행만 is_deploy를 켠다', () => {
   const w = wf();
   for (const [name, github] of Object.entries(EVENTS)) assert.equal(isDeployFor(w, github), String(DEPLOY[name]), name);
   const step = modeStep(w);
-  assert.doesNotMatch(JSON.stringify(w.jobs.mode), /\$\{\{(?![^}]*steps\.mode\.outputs\.is_deploy)/, 'mode job에 판정용 식 치환 없음(출력 연결만)');
-  assert.equal(step.env, undefined, '판정 단계는 기본 환경 변수만 사용');
+  assert.deepEqual(step.env, { PUBLISH_PAGES: '${{ inputs.publish == true }}' }, '공개 선택은 단계 환경 변수로 전달');
   assert.equal(w.jobs.mode.env, undefined);
   assert.equal(w.jobs.mode.if, undefined, 'mode job은 항상 실행');
   assert.equal(String(w.jobs.mode.outputs.is_deploy).replace(/\s/g, ''), '${{steps.mode.outputs.is_deploy}}');
@@ -102,8 +105,11 @@ test('is_deploy는 mode job의 스크립트 하나에서 정확 비교로 계산
 });
 
 test('deploy-mode isDeploy: 바이트 정확 비교(대소문자·유사 문자·공백·접두 차이와 비문자열은 false)', () => {
-  assert.equal(isDeploy('push', 'refs/heads/main'), true);
-  assert.equal(isDeploy('workflow_dispatch', 'refs/heads/main'), true);
+  assert.equal(isDeploy('push', 'refs/heads/main', 'true'), false);
+  assert.equal(isDeploy('workflow_dispatch', 'refs/heads/main', 'true'), true);
+  for (const publish of [undefined, 'false', '', 'TRUE', true]) {
+    assert.equal(isDeploy('workflow_dispatch', 'refs/heads/main', publish), false);
+  }
   for (const [e, r] of [
     ['push', 'refs/heads/Main'],
     ['workflow_dispatch', 'refs/heads/MAIN'],
@@ -118,7 +124,7 @@ test('deploy-mode isDeploy: 바이트 정확 비교(대소문자·유사 문자�
     ['schedule', 'refs/heads/main'],
     [undefined, 'refs/heads/main'],
     ['push', undefined],
-  ]) assert.equal(isDeploy(e, r), false, `${e} ${r}`);
+  ]) assert.equal(isDeploy(e, r, 'true'), false, `${e} ${r}`);
 });
 
 test('deploy-mode CLI: 입력 환경 변수가 없으면 종료 2, 출력 파일을 쓰지 않음', () => {

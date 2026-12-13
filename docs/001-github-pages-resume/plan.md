@@ -128,17 +128,17 @@ README.md                               # 원고 편집 경로(FR-050)
 | 이벤트 | build job 생성물 | 업로드 | 후속 job |
 |---|---|---|---|
 | `pull_request` | `_site`, `_site/resume.pdf`, `captures/360-{home,projects,project-detail,about}.png`(상세 원고가 있으면 4장, 상세 원고와 대표 ID가 모두 없으면 3장+생략 사유 — 존재 확인 단계 포함), 검사 요약 | `actions/upload-artifact`: `site`(= `_site`), `resume-pdf`(안에 `resume.pdf`), `mobile-captures`(안에 `360-*.png`) | `deploy-dry-run`(`needs: build`, `if: needs.build.outputs.is_deploy != 'true'`, 배포 대신 "would deploy" 기록) |
-| `push` main | `_site`(+`resume.pdf`), 검사 요약 | `actions/upload-pages-artifact` | `deploy`(`needs: build`, `actions/deploy-pages`) |
-| `workflow_dispatch` main (운영 선택 D-09) | push와 같음 | push와 같음 | push와 같음 |
-| `workflow_dispatch` main 외 브랜치 | PR과 같음(캡처 포함) | PR과 같음 | `deploy-dry-run`만 실행, `deploy` 건너뜀 |
+| `push` main | PR과 같음(캡처 포함) | PR과 같음 | `deploy-dry-run` |
+| `workflow_dispatch` main, 공개 선택 | `_site`(+`resume.pdf`), 검사 요약 | `actions/upload-pages-artifact` | `deploy`(`needs: build`, `actions/deploy-pages`) |
+| 그 밖의 수동 실행 | PR과 같음(캡처 포함) | PR과 같음 | `deploy-dry-run` |
 
-- 배포 여부는 한 곳에서 계산한다(2026-12-13 BATCH-007 B7-F-001 정정). Actions 식의 `==`는 문자열 대소문자를 무시하므로(`refs/heads/Main == refs/heads/main`이 참) 식으로 판정하지 않는다. 첫 job `mode`가 `node scripts/deploy-mode.mjs`로 런너 기본 환경 변수 `GITHUB_EVENT_NAME`·`GITHUB_REF`를 정확(대소문자 구별) 비교해 `is_deploy`를 쓴다: 이벤트가 `push` 또는 `workflow_dispatch`이고 ref가 정확히 `refs/heads/main`일 때만 `true`. `refs/heads/Main`·`refs/heads/Mᴀin` 같은 유사 브랜치, main 외 수동 실행, 태그, PR은 `false`. `build`는 `needs: mode`이고 출력 `is_deploy`로 그 값을 그대로 전달한다. Pages 아티팩트 업로드와 `deploy`는 `is_deploy == 'true'`, PR/기타 업로드와 `deploy-dry-run`은 `is_deploy != 'true'`(이벤트 이름이 아닌 이 출력 하나로 판정). [식 비교 규칙](https://docs.github.com/en/actions/reference/workflows-and-actions/expressions) · [기본 환경 변수](https://docs.github.com/en/actions/reference/workflows-and-actions/variables#default-environment-variables)
+- `mode` job은 이벤트, ref, 기본값이 꺼진 `publish` 입력을 스크립트에 전달한다. 스크립트는 `workflow_dispatch`, 정확히 `refs/heads/main`, 그리고 공개 선택 `true`가 모두 일치할 때만 `is_deploy=true`를 기록한다. `build`는 그 값을 전달한다. Pages 아티팩트와 `deploy`는 공개 실행에서만, 검사 아티팩트와 `deploy-dry-run`은 그 밖의 실행에서 사용한다. [수동 실행](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
 - build 단계 순서: checkout → `ruby/setup-ruby`(bundler-cache, `Gemfile.lock` 사용) → `actions/setup-node`(npm cache) → `npm ci` → `npx playwright install --with-deps chromium` → 단위 테스트 → Jekyll 빌드 → PDF 생성·검증 → 링크·콘텐츠 검사 → E2E → 캡처(비배포) → 업로드.
 - **T040 Pages 경로 조사.** `actions/configure-pages` v6.0.0은 현재 저장소의 Pages 정보를 조회한다. PR 이벤트에서도 조회 권한이 있고 Pages 사이트가 생성되어 있으면 공개 URL에서 `base_path`를 계산한다. Pages가 아직 없으면 조회가 404를 반환할 수 있고, 기본 `enablement: false`에서는 액션이 이 오류를 반환한다. PR과 수동 실행 모두 같은 조회 경로를 사용한다. [액션 조회 구현](https://github.com/actions/configure-pages/blob/v6.0.0/src/api-client.js) · [출력 구현](https://github.com/actions/configure-pages/blob/v6.0.0/src/output-pages-base-url.js) · [Pages 조회 API](https://docs.github.com/en/rest/pages/pages#get-a-apiname-pages-site)
 - 이 저장소는 모든 빌드에서 `/blueseo-resume`를 사용한다. CI 빌드는 Pages API의 메타데이터 조회 없이 실행된다. 업로드된 `github-pages` 아티팩트를 배포하려면 O-01의 Pages Source 설정과 배포 job 권한이 필요하다. [Pages 배포 액션 계약](https://github.com/actions/deploy-pages#usage)
 - `deploy`·`deploy-dry-run`은 같은 `needs: build` 구조라, build가 어느 단계에서든 실패하면 둘 다 건너뛴다. SC-007은 `deploy-dry-run`의 실행/건너뜀으로 증명한다(D-13).
 - 권한: 최상위 `contents: read`, `deploy` job만 `pages: write`, `id-token: write`, `environment: github-pages`. 동시성(2026-12-13 B7-F-001 정정): 워크플로 수준 동시성을 두지 않고 판정 뒤 job 수준에서 `is_deploy`로 정한다. 워크플로 수준 식은 대소문자를 무시하고 동시성 그룹 이름도 대소문자를 구별하지 않아, 이전 `github.ref == 'refs/heads/main'` 분기는 `refs/heads/Main` 실행을 배포 그룹에 넣었다. 실제 배포만 `build`가 `group: pages-build`, `deploy`가 `group: pages`에 들어가며 둘 다 `cancel-in-progress: false`(빌드 순서대로 배포, 진행 중 배포 취소 없음). 비배포 `build`는 `group: check-${{ github.ref }}`, `cancel-in-progress: true`(PR의 ref는 `refs/pull/<번호>/merge`). 비배포 실행에서 건너뛰는 `deploy`의 그룹은 `no-deploy-<run_id>`라 대기 중인 실제 배포를 밀어내지 않는다. `mode`·`deploy-dry-run`에는 동시성이 없다. 업로드와 후속 job 판단은 `is_deploy` 하나만 쓴다. [워크플로 동시성](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency) · [github 컨텍스트](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#github-context)
-- 실패 시: build 실패 → deploy 미실행 → 마지막 성공 배포 유지(FR-055).
+- 빌드가 실패하면 기존 성공 배포를 유지한다(FR-055). 사용자는 게시 취소로 공개를 끌 수 있다. 다시 게시하려면 명시적으로 공개를 선택해 수동 실행한다. [게시 취소](https://docs.github.com/en/pages/getting-started-with-github-pages/unpublishing-a-github-pages-site)
 
 ### 6. 오류·보안
 

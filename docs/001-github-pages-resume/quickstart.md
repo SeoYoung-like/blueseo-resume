@@ -101,4 +101,6 @@ Chrome과 Edge **각각** 전 항목을 수행하고 항목마다 통과/실패/
 
 ## 5. 배포 후 확인 (T047)
 
+게시와 게시 취소는 [README의 사이트 공개 설정](../../README.md#사이트-공개-설정)을 따른다.
+
 `https://seoyoung-like.github.io/blueseo-resume/`, `/projects/`, `/projects/sample-policy-rag/`, `/projects/sample-support-triage/`, `/about/`, `/resume.pdf`를 직접 열고 새로고침. 두 PDF 안의 상세 링크를 눌러 배포된 상세 페이지가 열리는지 확인. CSS·글꼴(Pretendard 적용 여부 개발자 도구 확인)·메뉴 활성·PDF 다운로드·편집기 저장 복원 확인. 원고 한 문장 변경 배포 후 웹·PDF·편집기 모두 새 문장 확인(planning/04 시나리오 5).

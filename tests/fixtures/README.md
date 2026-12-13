@@ -2,10 +2,11 @@
 
 ## `sites/<이름>/` — E2E 원고 fixture(T010)
 
-`scripts/build-sites.sh`가 `docs/`를 컨테이너 임시 폴더에 복사(기획 폴더 제외)하고, 폴더에 `.fixture-remove`가 있으면 거기 적힌 docs 기준 상대 glob을 지운 뒤, 각 폴더의 파일을 같은 상대 경로에 덮어써 `_site-<이름>/`으로 빌드한다. 빌드에 쓴 원고(`_data`·`about.md`·`projects/`)는 `_fixture-docs/<이름>/`에 남는다. 공개 원고(`docs/`)는 바꾸지 않는다.
+`scripts/build-sites.sh`가 `docs/`를 컨테이너 임시 폴더에 복사하고, `.fixture-remove`에 `projects/*.md`가 있으면 임시 사본의 프로젝트 Markdown 파일을 제거한다. 프로젝트가 이미 없으면 그대로 이어간다. fixture 원고를 덮어 써 `_site-<이름>/`으로 빌드하고, 실제 빌드 입력(`_data`·`about.md`·`projects/`)을 `_fixture-docs/<이름>/`에 남긴다. 고정 샘플 ID를 사용하는 fixture에는 `editor-layout/projects/`의 같은 샘플 원고를 넣는다.
 
 | 이름 | 덮어쓰는 파일 | 원본과의 차이 | 확인 시험 |
 |---|---|---|---|
+| `editor-layout` | `.fixture-remove`, `_data/resume.yml`, `projects/*.md` | 인쇄와 편집 시험에 쓰는 고정 이력서·대표 프로젝트 두 개 | 인쇄 편집, PDF 배치, 프로젝트 상세 |
 | `resume-real` | `_data/resume.yml` | 연락처 4개를 실제 형식 값(fixture 전용 예시 도메인)으로 교체 | home (c) |
 | `no-activities` | `_data/resume.yml` | `activities` 키 삭제 | home (d) |
 | `sample-no-prefix` | `_data/resume.yml`, `projects/fx-sample-no-prefix.md` | 대표 ID를 접두사 없는 `sample: true` 프로젝트로 교체 | home (f) |

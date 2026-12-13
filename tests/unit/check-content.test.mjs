@@ -78,7 +78,7 @@ test('planning-copy: 기획 폴더(NNN-*) 안의 (더미)·원고 사본은 보�
 test('프로젝트 id 없음(0개)·빈 대표 목록: id 없는 원고는 실패, 빈 featured_project_ids는 통과', () => {
   withCopy('ok', (dir) => {
     const p = path.join(dir, 'projects', 'beta.md');
-    writeFileSync(p, readFileSync(p, 'utf8').replace('id: beta\n', ''));
+    writeFileSync(p, readFileSync(p, 'utf8').replace(/^id: beta\r?\n/m, ''));
   }, (dir) => {
     const r = checkContent({ docsDir: dir });
     assert.deepEqual(codes(r).sort(), ['missing-featured-id', 'missing-project-id']);
@@ -87,7 +87,7 @@ test('프로젝트 id 없음(0개)·빈 대표 목록: id 없는 원고는 실�
   });
   withCopy('ok', (dir) => {
     const y = path.join(dir, '_data', 'resume.yml');
-    writeFileSync(y, readFileSync(y, 'utf8').replace(/featured_project_ids:\n(  - .*\n)+/, 'featured_project_ids: []\n'));
+    writeFileSync(y, readFileSync(y, 'utf8').replace(/featured_project_ids:\r?\n(  - [^\r\n]*\r?\n)+/, 'featured_project_ids: []\n'));
   }, (dir) => assert.deepEqual(checkContent({ docsDir: dir }).errors, []));
 });
 
@@ -95,7 +95,7 @@ test('공백 있는 프로젝트 id: 원고 위치와 함께 거부하고 대표
   for (const raw of ['"alpha "', '" alpha"', '"al pha"', '"alpha\\t"']) {
     withCopy('ok', (dir) => {
       const p = path.join(dir, 'projects', 'alpha.md');
-      writeFileSync(p, readFileSync(p, 'utf8').replace('id: alpha\n', `id: ${raw}\n`));
+      writeFileSync(p, readFileSync(p, 'utf8').replace(/^id: alpha\r?\n/m, `id: ${raw}\n`));
     }, (dir) => {
       const r = checkContent({ docsDir: dir });
       assert.deepEqual(codes(r).sort(), ['invalid-project-id', 'missing-featured-id'], raw);

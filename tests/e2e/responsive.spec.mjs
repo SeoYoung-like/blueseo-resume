@@ -9,7 +9,7 @@ const PAGES = [
   { name: '홈', path: '' },
   { name: '프로젝트 목록', path: 'projects/' },
   { name: '프로젝트 목록(선택 필드·썸네일)', path: 'projects/', site: 'project-full' },
-  { name: '프로젝트 상세', path: 'projects/sample-policy-rag/' },
+  { name: '프로젝트 상세', path: 'projects/sample-policy-rag/', site: 'editor-layout' },
   { name: '프로젝트 상세(긴 링크·표·코드)', path: 'projects/fx-full-project/', site: 'project-full' },
   { name: '자기소개서', path: 'about/' },
 ];

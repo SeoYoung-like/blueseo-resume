@@ -69,7 +69,7 @@ test.describe('기본 PDF', () => {
     const model = await readPdf(pdf);
     expect(squash(model.pages.map((p) => p.text).join(''))).toContain(squash(resume.profile.summary));
     expect(model.pages.flatMap((p) => p.links.map((l) => l.url))).toContain(resume.profile.contact.github_url);
-    const stale = await verifyAgainst('default', pdf);
+    const stale = await verifyAgainst('editor-layout', pdf);
     expect([...new Set(stale.failures.map((f) => f.code))].sort()).toEqual(['extra-link', 'text-mismatch']);
   });
 
@@ -90,14 +90,14 @@ test.describe('기본 PDF', () => {
   }
 
   test('AS5: r4 저장본(8mm·새 페이지)을 넣은 컨텍스트가 있어도 생성기(새 컨텍스트)와 그 홈의 기본 인쇄 모두 대상 블록의 쪽·위치가 같다', async ({ sites, browser }, testInfo) => {
-    const base = await sites();
-    const resume = readResume();
+    const base = await sites('editor-layout');
+    const resume = readResume('editor-layout');
     const exp = resume.experience[0];
     const proj = resume.featured_project_ids[1];
     const KEY = 'resume-print-layout:v1:/blueseo-resume/'; // data-model §4
     const saved = JSON.stringify({ version: 1, savedAt: '2026-12-13T00:00:00.000Z', blocks: { [`exp-${exp.id}`]: { spaceBeforeMm: 8, startNewPage: false }, [`proj-${proj}`]: { spaceBeforeMm: 0, startNewPage: true } } });
-    const clean = await readPdf(await pdfFor('default', { sites, browser }, testInfo, 'clean.pdf'));
-    const target = { exp: locate(clean, exp.context), proj: locate(clean, readProjects().get(proj).title) };
+    const clean = await readPdf(await pdfFor('editor-layout', { sites, browser }, testInfo, 'clean.pdf'));
+    const target = { exp: locate(clean, exp.context), proj: locate(clean, readProjects('editor-layout').get(proj).title) };
     expect(target.exp, '경력 제목 위치').toBeTruthy();
     expect(target.proj, '프로젝트 제목 위치').toBeTruthy();
 
@@ -122,7 +122,7 @@ test.describe('기본 PDF', () => {
       for (const [name, model] of [['생성기', gen], ['저장본 있는 홈 인쇄', home]]) {
         expect(model.pages.length, name).toBe(clean.pages.length);
         for (const [k, t] of Object.entries(target)) {
-          const got = locate(model, k === 'exp' ? exp.context : readProjects().get(proj).title);
+          const got = locate(model, k === 'exp' ? exp.context : readProjects('editor-layout').get(proj).title);
           expect(got.page, `${name} ${k} 쪽`).toBe(t.page);
           expect(Math.abs(got.y - t.y), `${name} ${k} 위치 차이(pt)`).toBeLessThanOrEqual(0.5);
         }
@@ -134,7 +134,7 @@ test.describe('기본 PDF', () => {
       const e = locate(applied, exp.context);
       expect(e.page).toBe(target.exp.page);
       expect(Math.abs(target.exp.y - e.y - (8 / 25.4) * 72), `8mm 적용 시 ${(target.exp.y - e.y).toFixed(2)}pt 아래로`).toBeLessThanOrEqual(1);
-      const pr = locate(applied, readProjects().get(proj).title);
+      const pr = locate(applied, readProjects('editor-layout').get(proj).title);
       expect(pr.page, '새 페이지 적용 시 다음 쪽').toBe(target.proj.page + 1);
     } finally {
       await injected.close();
@@ -147,6 +147,24 @@ test('build-pdf CLI: 실제 _site에서 종료 0이고 PDF를 만든다', async 
   const r = spawnSync(process.execPath, ['scripts/build-pdf.mjs', '--site', siteDir(), '--public', PUBLIC_BASE, '--out', out], { encoding: 'utf8' });
   expect(r.status, r.stdout + r.stderr).toBe(0);
   expect(readFileSync(out).subarray(0, 5).toString()).toBe('%PDF-');
+});
+
+test('브라우저가 localStorage 접근을 차단해도 기본 PDF를 생성하고 검증한다', async ({ sites, browser }, testInfo) => {
+  const blockedStorage = {
+    async newContext() {
+      const context = await browser.newContext();
+      await context.addInitScript(() => {
+        Object.defineProperty(window, 'localStorage', {
+          get() { throw new DOMException('Storage is blocked', 'SecurityError'); },
+        });
+      });
+      return context;
+    },
+  };
+  const out = testInfo.outputPath('blocked-storage.pdf');
+  const result = await buildPdf({ url: await sites(), publicBase: PUBLIC_BASE, out, browser: blockedStorage });
+  expect(result.storageItems).toBeNull();
+  expect((await verifyAgainst('default', out)).failures).toEqual([]);
 });
 
 test('build-pdf CLI: 실제 사이트 사본에서 @font-face 선언만 지우면 종료 1이고 PDF를 만들지 않는다(fallback 출력 금지)', async ({}, testInfo) => {

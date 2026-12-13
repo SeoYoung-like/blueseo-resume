@@ -11,7 +11,7 @@ import { createSiteServer } from '../../../scripts/serve-site.mjs';
 export const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 export const PREFIX = '/blueseo-resume/';
 export const PUBLIC_BASE = 'https://seoyoung-like.github.io/blueseo-resume/';
-const FIXTURE_DIR = path.join(REPO, 'tests', 'fixtures', 'sites');
+const sourceDir = (name) => name === 'default' ? path.join(REPO, 'docs') : path.join(REPO, '_fixture-docs', name);
 
 /** 사이트 이름(`default` 또는 fixture 이름)의 빌드 폴더. */
 export function siteDir(name = 'default') {
@@ -56,21 +56,16 @@ function readFront(file) {
 
 /** 사이트 원고: docs/ 위에 fixture 덮어쓰기를 적용한 이력서 YAML. */
 export function readResume(name = 'default') {
-  const fx = path.join(FIXTURE_DIR, name, '_data', 'resume.yml');
-  const file = name !== 'default' && existsSync(fx) ? fx : path.join(REPO, 'docs', '_data', 'resume.yml');
+  const file = path.join(sourceDir(name), '_data', 'resume.yml');
   return YAML.parse(readFileSync(file, 'utf8'));
 }
 
-/** 사이트 원고: 프로젝트 Markdown front matter를 id로 모은다(fixture 파일이 같은 이름을 덮어씀). */
+/** 빌드에 사용한 프로젝트 Markdown front matter를 id로 모은다. */
 export function readProjects(name = 'default') {
-  const dirs = [path.join(REPO, 'docs', 'projects')];
-  if (name !== 'default') dirs.push(path.join(FIXTURE_DIR, name, 'projects'));
-  const byFile = new Map();
-  for (const dir of dirs) {
-    if (!existsSync(dir)) continue;
-    for (const f of readdirSync(dir).filter((x) => x.endsWith('.md'))) byFile.set(f, readFront(path.join(dir, f)));
-  }
-  return new Map([...byFile.values()].map((fm) => [fm.id, fm]));
+  const dir = path.join(sourceDir(name), 'projects');
+  if (!existsSync(dir)) return new Map();
+  const projects = readdirSync(dir).filter((file) => file.endsWith('.md')).map((file) => readFront(path.join(dir, file)));
+  return new Map(projects.map((project) => [project.id, project]));
 }
 
 /** 표시 제목 규칙(FR-010): sample이고 접두사가 없으면 `(더미) `를 한 번 붙인다. */

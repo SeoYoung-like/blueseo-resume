@@ -87,7 +87,7 @@ async function injectD2Long(page) {
 test.describe('T036 D2 인쇄 세부 값', () => {
   test('공개 이력서 인쇄(#resume)와 편집 미리보기 종이(.paper-type)가 같은 D2 값(10.5pt·1.45, 제목 25/14/11.5pt, 보조 9.5pt, 간격 18·9·7·4px)', async ({ page, sites }) => {
     await page.setViewportSize({ width: 360, height: 800 });
-    await page.goto(await sites());
+    await page.goto(await sites('editor-layout'));
     await openEditor(page);
     const read = (root) => page.evaluate((r) => {
       const q = (s) => document.querySelector(`${r} ${s}`);
@@ -124,13 +124,13 @@ test.describe('T036 편집 PDF와 기본 PDF', () => {
   test.beforeEach(async ({ page }) => page.setViewportSize({ width: 1280, height: 900 }));
 
   test('실제 원고: 편집기 추가 후 기본 PDF에 편집 UI 없음, 0mm 편집 PDF와 쪽별 텍스트·링크 일치, 날짜 숫자 추출', async ({ page, sites, browser }, testInfo) => {
-    const base = await sites();
+    const base = await sites('editor-layout');
     const out = testInfo.outputPath('default.pdf');
     await buildPdf({ url: base, publicBase: PUBLIC_BASE, out, browser });
     const def = await readPdf(out);
     const all = def.pages.map((p) => p.text).join('');
     for (const ui of ['인쇄 편집', '편집 닫기', '임시저장', '기본 배치로 초기화', 'A4 미리보기', '수동 페이지 시작', 'PDF로 저장', '기본 PDF 다운로드']) expect(all).not.toContain(ui);
-    const period = readResume().experience[0].period;
+    const period = readResume('editor-layout').experience[0].period;
     expect(squash(all)).toContain(squash(String(period).replace(/^\(더미\)\s*/, '')));
     await page.goto(base);
     const { model: zero, call } = await editorPdf(page, undefined, 'real-editor-0mm');
@@ -142,11 +142,11 @@ test.describe('T036 편집 PDF와 기본 PDF', () => {
   });
 
   test('실제 원고 8mm: 앞 항목 그대로, 선택 묶음(섹션 제목·항목 제목)과 이후 항목 +8mm(±0.5mm), 같은 쪽', async ({ page, sites }) => {
-    const resume = readResume();
+    const resume = readResume('editor-layout');
     const exp = resume.experience[0];
-    const projects = readProjects();
+    const projects = readProjects('editor-layout');
     const anchors = [['profile', resume.profile.name], ['summary', '소개'], ['section', '경력'], ['exp', exp.context], ...resume.featured_project_ids.map((id) => [id, expectedTitle(projects.get(id))])];
-    await page.goto(await sites());
+    await page.goto(await sites('editor-layout'));
     const { model: zero } = await editorPdf(page);
     await page.locator('#close-editor').click();
     const { model: eight } = await editorPdf(page, (p) => setBlock(p, `exp-${exp.id}`, { mm: 8 }), 'real-editor-8mm');
@@ -164,10 +164,10 @@ test.describe('T036 편집 PDF와 기본 PDF', () => {
   });
 
   test('실제 원고 새 페이지: 둘째 대표 프로젝트 묶음이 새 쪽 첫 줄, 원고 한 번, 빈 장·첫 쪽 나눔 없음', async ({ page, sites }) => {
-    const resume = readResume();
+    const resume = readResume('editor-layout');
     const second = resume.featured_project_ids[1];
-    const title = expectedTitle(readProjects().get(second));
-    await page.goto(await sites());
+    const title = expectedTitle(readProjects('editor-layout').get(second));
+    await page.goto(await sites('editor-layout'));
     const { model } = await editorPdf(page, async (p) => {
       await setBlock(p, 'profile', {});
       await expect(p.locator('#page-break')).toBeDisabled();
@@ -184,10 +184,10 @@ test.describe('T036 편집 PDF와 기본 PDF', () => {
   });
 
   test('D2 긴 원고(소개 뒤 195mm + 경력 36줄): 기본과 0mm 쪽별 일치, 묶음은 한 쪽·본문은 다음 장으로, 8·24mm·새 페이지에서도 빈 장 없음', async ({ page, sites }) => {
-    const resume = readResume();
+    const resume = readResume('editor-layout');
     const exp = resume.experience[0];
     const lead = [ '경력', exp.context, exp.contributions[0] ];
-    await page.goto(await sites());
+    await page.goto(await sites('editor-layout'));
     await injectD2Long(page);
     await page.emulateMedia({ media: 'print' });
     await fontsReady(page);
@@ -217,11 +217,11 @@ test.describe('T036 편집 PDF와 기본 PDF', () => {
   });
 
   test('Q-01 편집기 열린 상태의 브라우저 인쇄: 편집값(24mm·새 페이지) 없이 기본과 같은 쪽·텍스트, 공개 주소, 끝나면 원래 주소와 편집 UI 복귀', async ({ page, sites, browser }, testInfo) => {
-    const base = await sites();
+    const base = await sites('editor-layout');
     const out = testInfo.outputPath('default.pdf');
     await buildPdf({ url: base, publicBase: PUBLIC_BASE, out, browser });
     const def = await readPdf(out);
-    const exp = `exp-${readResume().experience[0].id}`;
+    const exp = `exp-${readResume('editor-layout').experience[0].id}`;
     await page.goto(base);
     const hrefs = await page.locator('main#resume a[href]').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
     await openEditor(page);
@@ -235,7 +235,7 @@ test.describe('T036 편집 PDF와 기본 PDF', () => {
     await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
     expect(pageTexts(ctrlP)).toEqual(pageTexts(def));
     expect(ctrlP.pages.map((p) => p.links.map((l) => l.url))).toEqual(def.pages.map((p) => p.links.map((l) => l.url)));
-    expect(locate(ctrlP, readResume().experience[0].context)).toEqual(locate(def, readResume().experience[0].context));
+    expect(locate(ctrlP, readResume('editor-layout').experience[0].context)).toEqual(locate(def, readResume('editor-layout').experience[0].context));
     expect(await page.locator('main#resume a[href]').evaluateAll((as) => as.map((a) => a.getAttribute('href')))).toEqual(hrefs);
     await expect(page.locator('#print-editor')).toHaveJSProperty('open', true);
     await expect(page.locator('#page-break')).toBeChecked();
@@ -245,8 +245,8 @@ test.describe('T036 편집 PDF와 기본 PDF', () => {
   });
 
   test('저장값(8mm·새 페이지)을 넣은 상태에서도 기본 다운로드 생성기는 기본 배치(0mm 편집 PDF와 쪽별 일치)', async ({ page, sites, browser }, testInfo) => {
-    const base = await sites();
-    const exp = `exp-${readResume().experience[0].id}`;
+    const base = await sites('editor-layout');
+    const exp = `exp-${readResume('editor-layout').experience[0].id}`;
     await page.goto(base);
     await page.evaluate(([k, id]) => localStorage.setItem(k, JSON.stringify({ version: 1, savedAt: '2026-12-13T00:00:00.000Z', blocks: { [id]: { spaceBeforeMm: 8, startNewPage: false }, 'proj-sample-support-triage': { spaceBeforeMm: 0, startNewPage: true } } })), [KEY, exp]);
     const out = testInfo.outputPath('stored.pdf');
@@ -326,7 +326,7 @@ test.describe('fix-006 F-005 기본 PDF와 0mm 편집 PDF의 좌표 일치', () 
   }
 
   test('D2 긴 원고: 기본 인쇄와 0mm 편집 PDF 좌표 일치, 3쪽·3쪽 첫 줄은 24번째 검수 줄(D2 경계 유지)', async ({ page, sites }) => {
-    await page.goto(await sites());
+    await page.goto(await sites('editor-layout'));
     await injectD2Long(page);
     await page.evaluate(() => window.dispatchEvent(new Event('beforeprint'))); // 공개 주소로(기본 PDF와 같은 링크)
     await page.emulateMedia({ media: 'print' });
