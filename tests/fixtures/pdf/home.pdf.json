@@ -1,0 +1,9 @@
+{
+  "_comment": "home.html의 인쇄(--url-notation none) PDF 추출 모델: 2쪽, A4, 줄바꿈은 PDF 줄 단위. 링크는 공개 URL로 재작성된 주석.",
+  "pages": [
+    { "width": 595.28, "height": 841.89, "text": "fixture 홍길동\n개발자\nfixture@example.com GitHub\n소개\n첫 문단: 반복 작업을\n자동화했습니다.\n",
+      "links": ["mailto:fixture@example.com", "https://github.com/example-fixture"] },
+    { "width": 595.28, "height": 841.89, "text": "둘째 문단: 운영 화면을 다듬었습니다.\n대표 프로젝트\nfixture 프로젝트\n상세 보기 →\n",
+      "links": ["https://seoyoung-like.github.io/blueseo-resume/projects/alpha/"] }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "_comment": "home.html의 인쇄(--url-notation append: a::after \" (\" attr(href) \")\") PDF 추출 모델. 긴 URL은 줄바꿈될 수 있다.",
+  "pages": [
+    { "width": 595.28, "height": 841.89, "text": "fixture 홍길동\n개발자\nfixture@example.com (mailto:fixture@example.com) GitHub (https://github.com/example-fixture)\n소개\n첫 문단: 반복 작업을 자동화했습니다.\n둘째 문단: 운영 화면을 다듬었습니다.\n대표 프로젝트\nfixture 프로젝트\n상세 보기 → (https://seoyoung-like.github.io/blueseo-\nresume/projects/alpha/)\n",
+      "links": ["mailto:fixture@example.com", "https://github.com/example-fixture", "https://seoyoung-like.github.io/blueseo-resume/projects/alpha/"] }
+  ]
+}

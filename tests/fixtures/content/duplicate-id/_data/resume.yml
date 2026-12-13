@@ -1,0 +1,15 @@
+# check-content fixture: 중복 대표 ID(alpha)와 중복 프로젝트 id(beta)
+profile:
+  name: "(더미) 홍길동"
+  title: "개발자"
+  contact:
+    email: "(더미) developer@example.invalid"
+    github_url: "https://github.com/example-fixture"
+experience:
+  - id: exp-a
+    context: "예시 회사"
+    period: "(더미) 2024.03–2024.12"
+featured_project_ids:
+  - alpha
+  - beta
+  - alpha

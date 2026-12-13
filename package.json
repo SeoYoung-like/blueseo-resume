@@ -1,0 +1,23 @@
+{
+  "name": "blueseo-resume",
+  "version": "0.0.0",
+  "private": true,
+  "description": "GitHub Pages 이력서·포트폴리오·자기소개서 사이트의 검사·PDF·E2E 도구",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test \"tests/unit/**/*.test.mjs\"",
+    "e2e": "playwright test",
+    "build-pdf": "node scripts/build-pdf.mjs --url http://127.0.0.1:4173/blueseo-resume/ --public https://seoyoung-like.github.io/blueseo-resume/ --out _site/resume.pdf",
+    "check": "node scripts/check-links.mjs --site _site --prefix /blueseo-resume/ && node scripts/check-content.mjs --docs docs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "node-html-parser": "9.0.20",
+    "pdfjs-dist": "6.5.438",
+    "playwright": "1.66.0",
+    "yaml": "2.9.1"
+  }
+}

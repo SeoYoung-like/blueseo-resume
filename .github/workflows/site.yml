@@ -1,0 +1,149 @@
+# 사이트 검사·배포(plan.md §5, D-09, T041). 한 워크플로에서 PR 검사와 main 배포를 같은 build job으로 처리한다.
+#
+# | 이벤트                        | 업로드                                   | 후속 job                  |
+# |-------------------------------|------------------------------------------|---------------------------|
+# | pull_request(main 대상)       | site · resume-pdf · mobile-captures      | deploy-dry-run            |
+# | push main                     | Pages 아티팩트(_site + resume.pdf)       | deploy                    |
+# | workflow_dispatch main        | push main과 같음(운영 선택 D-09)          | deploy                    |
+# | workflow_dispatch main 외     | PR과 같음(캡처 포함)                      | deploy-dry-run            |
+#
+# 배포 여부는 build의 mode 단계에서 한 번 계산한 is_deploy 하나로 판단한다(업로드 단계와 후속 job 모두).
+# 검사·생성 단계는 조건 없이 실행하고, 하나라도 실패하면 build가 실패해 deploy·deploy-dry-run이 모두 건너뛴다(FR-055, SC-007).
+# 경로는 정본 baseurl /blueseo-resume로 고정하고 Pages 메타데이터를 조회하지 않는다(T040, plan §5).
+# 실제 게시는 저장소 Pages Source를 GitHub Actions로 설정한 뒤(O-01)에만 가능하다.
+name: site
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 워크플로 수준 동시성은 job 출력 전에 정해지므로 ref로 나눈다. main(push·수동)은 배포 순서를 지키고,
+# 그 밖(PR merge ref·다른 브랜치 수동)은 같은 ref의 이전 검사를 취소한다.
+concurrency:
+  group: ${{ github.ref == 'refs/heads/main' && 'pages' || format('check-{0}', github.ref) }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      is_deploy: ${{ steps.mode.outputs.is_deploy }}
+    env:
+      BASEURL: /blueseo-resume
+      PUBLIC_URL: https://seoyoung-like.github.io/blueseo-resume/
+    steps:
+      - name: 배포 여부 판정(is_deploy)
+        id: mode
+        run: echo "is_deploy=${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' }}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+
+      - name: Ruby·Bundler(Gemfile.lock)
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+
+      - name: Node(package-lock.json)
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: npm 의존성
+        run: npm ci --no-audit --no-fund
+
+      - name: Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: 단위 테스트
+        run: npm test
+
+      - name: Jekyll 빌드(_site + E2E 원고 fixture 사이트)
+        run: bash scripts/build-sites.sh
+
+      - name: 기본 PDF 생성
+        run: node scripts/build-pdf.mjs --site _site --public "$PUBLIC_URL" --out _site/resume.pdf
+
+      - name: 기본 PDF 검증
+        run: node scripts/verify-pdf.mjs --pdf _site/resume.pdf --html _site/index.html --public "$PUBLIC_URL"
+
+      - name: 링크·기획 누출 검사
+        run: node scripts/check-links.mjs --site _site
+
+      - name: 원고 검사((더미) 위치 요약)
+        run: node scripts/check-content.mjs --docs docs
+
+      - name: E2E
+        run: npx playwright test
+
+      - name: 360px 모바일 캡처
+        if: steps.mode.outputs.is_deploy != 'true'
+        run: node scripts/capture-mobile.mjs --site _site --out captures
+
+      - name: 산출물 site
+        if: steps.mode.outputs.is_deploy != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: _site
+          if-no-files-found: error
+
+      - name: 산출물 resume-pdf
+        if: steps.mode.outputs.is_deploy != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: resume-pdf
+          path: _site/resume.pdf
+          if-no-files-found: error
+
+      - name: 산출물 mobile-captures
+        if: steps.mode.outputs.is_deploy != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: mobile-captures
+          path: captures/
+          if-no-files-found: error
+
+      - name: Pages 묶음 확인(같은 커밋의 HTML + PDF)
+        if: steps.mode.outputs.is_deploy == 'true'
+        run: |
+          test -s _site/index.html
+          test -s _site/resume.pdf
+          echo "Pages 묶음 ${GITHUB_SHA}: _site/index.html, _site/resume.pdf" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Pages 아티팩트 업로드
+        if: steps.mode.outputs.is_deploy == 'true'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.is_deploy == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: GitHub Pages 배포
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  deploy-dry-run:
+    needs: build
+    if: needs.build.outputs.is_deploy != 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: 배포하지 않음(검사 통과 기록)
+        run: echo "would deploy ${GITHUB_SHA} (${GITHUB_EVENT_NAME} ${GITHUB_REF}) — 이 실행은 배포하지 않습니다." >> "$GITHUB_STEP_SUMMARY"

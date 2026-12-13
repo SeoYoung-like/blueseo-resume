@@ -1,0 +1,18 @@
+# Jekyll 사이트 설정 (T002, plan.md §1)
+title: "이력서·포트폴리오"
+lang: ko
+url: "https://seoyoung-like.github.io"
+baseurl: "/blueseo-resume"
+
+# 기획 폴더와 번호 잠금 파일은 사이트에 포함하지 않는다(FR-056, D-01).
+# 새 기획 폴더(NNN-*)를 만들면 여기에 명시적으로 추가한다.
+exclude:
+  - "001-github-pages-resume/"
+  - ".planning-number-lock"
+
+defaults:
+  - scope:
+      path: "projects"
+      type: "pages"
+    values:
+      layout: "project"

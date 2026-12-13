@@ -1,0 +1,28 @@
+---
+layout: null
+permalink: /print-margin/
+---
+<!doctype html>
+<!-- E2E fixture(T025): 인쇄 여백 측정. 실제 site.css·print.css를 쓰고, 이 페이지 전용 스타일은 측정 표식만 둔다.
+     position:fixed 블록은 인쇄에서 페이지 내용 영역(@page 여백 안쪽)을 기준으로 놓인다. 네 모서리 링크의 주석 사각형이 내용 영역 가장자리다. -->
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>print-margin fixture</title>
+  <link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}">
+  <link rel="stylesheet" href="{{ '/assets/print.css' | relative_url }}">
+  <style>
+    .frame { position: fixed; inset: 0; border: 1px solid #0f172a; }
+    .mark { position: fixed; display: block; width: 24mm; height: 8mm; margin: 0; padding: 0; font: 8pt/8mm sans-serif; text-decoration: none; }
+    #tl { top: 0; left: 0; } #tr { top: 0; right: 0; text-align: right; }
+    #bl { bottom: 0; left: 0; } #br { bottom: 0; right: 0; text-align: right; }
+  </style>
+</head>
+<body>
+  <div class="frame"></div>
+  <a class="mark" id="tl" href="https://example.invalid/print-margin/top-left">TL 표식</a>
+  <a class="mark" id="tr" href="https://example.invalid/print-margin/top-right">TR 표식</a>
+  <a class="mark" id="bl" href="https://example.invalid/print-margin/bottom-left">BL 표식</a>
+  <a class="mark" id="br" href="https://example.invalid/print-margin/bottom-right">BR 표식</a>
+</body>
+</html>

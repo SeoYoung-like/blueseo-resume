@@ -1,0 +1,7 @@
+{
+  "_comment": "url-in-body.html의 append 인쇄 추출 모델: 본문 URL 한 번 + 링크 뒤 병기 한 번.",
+  "pages": [
+    { "width": 595.28, "height": 841.89, "text": "fixture 이름\n참고 주소 https://github.com/example-fixture 를 본문에 그대로 적었습니다.\nGitHub (https://github.com/example-fixture) 저장소입니다.\n",
+      "links": ["https://github.com/example-fixture"] }
+  ]
+}
