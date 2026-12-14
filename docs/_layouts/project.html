@@ -1,0 +1,22 @@
+---
+layout: default
+---
+{%- comment -%}
+프로젝트 상세(T016, FR-006·010): 뒤로 → 제목 H1(한 번) → 요약 → 메타(기간·역할·팀·기술 스택·LLM 주제) → 외부 링크 → 이미지·설명 → 본문.
+본문의 표·코드 블록은 키보드 포커스 가능한 자체 스크롤 영역으로 감싼다(D2 D1-03).
+실제 table·pre 태그의 시작과 끝을 감싼다. Kramdown이 이스케이프한 코드 리터럴은 그대로 둔다.
+{%- endcomment -%}
+<main class="prose project">
+  <header class="project-header">
+    <a class="inline-link back-link" href="{{ '/projects/' | relative_url }}"><span aria-hidden="true">←</span> 프로젝트 목록으로 돌아가기</a>
+    <h1 class="page-title">{% include project-title.html project=page %}</h1>
+    {%- if page.summary %}
+    <p class="lede">{% include dummy-text.html value=page.summary %}</p>
+    {%- endif %}
+    {% include project-fields.html project=page class="project-metadata" detail=true %}
+    {% include project-links.html project=page %}
+    {% include project-image.html project=page class="project-figure" caption=true %}
+  </header>
+{%- capture tables -%}{% include scroll-blocks.html html=content tag='table' kind='table' label='표' %}{%- endcapture -%}
+{% include scroll-blocks.html html=tables tag='pre' kind='code' label='코드' %}
+</main>

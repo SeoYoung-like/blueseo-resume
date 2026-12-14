@@ -1,0 +1,8 @@
+{%- comment -%} 공통 메뉴(FR-002): 홈(이력서) → 프로젝트 → 자기소개서. 상세(/projects/<slug>/)도 프로젝트 활성. {%- endcomment -%}
+{%- assign nav_url = page.url | default: '/' -%}
+{%- assign nav_head = nav_url | slice: 0, 10 -%}
+<nav class="site-nav" aria-label="주 메뉴">
+  <a href="{{ '/' | relative_url }}"{% if nav_url == '/' or nav_url == '/index.html' %} aria-current="page"{% endif %}>홈(이력서)</a>
+  <a href="{{ '/projects/' | relative_url }}"{% if nav_head == '/projects/' %} aria-current="page"{% endif %}>프로젝트</a>
+  <a href="{{ '/about/' | relative_url }}"{% if nav_url == '/about/' %} aria-current="page"{% endif %}>자기소개서</a>
+</nav>

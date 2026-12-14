@@ -1,0 +1,2 @@
+{%- comment -%} 원고 문자열을 그대로 출력한다. `(더미)` 접두사도 바꾸지 않는다(FR-011). 사용: include dummy-text.html value=... {%- endcomment -%}
+{{- include.value | escape -}}

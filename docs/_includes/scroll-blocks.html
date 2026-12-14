@@ -1,0 +1,15 @@
+{%- assign opening = '<' | append: include.tag -%}
+{%- assign closing = '</' | append: include.tag | append: '>' -%}
+{%- assign wrapped_closing = closing | append: '</div>' -%}
+{%- assign parts = include.html | split: opening -%}
+{%- for part in parts -%}
+  {%- unless forloop.first -%}
+    {%- assign boundary = part | slice: 0, 1 -%}
+    {%- assign without_space = boundary | strip -%}
+    {%- if boundary == '>' or without_space == '' -%}
+      <div class="scroll-box {{ include.kind }}-box" tabindex="0" role="region" aria-label="{{ include.label }}">
+    {%- endif -%}
+    {{- opening -}}
+  {%- endunless -%}
+  {{- part | replace: closing, wrapped_closing -}}
+{%- endfor -%}

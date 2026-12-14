@@ -1,22 +1,23 @@
 profile:
-  name: ""
+  name: "(더미) 홍길동"
   title: "개발자"
   summary: "쇼핑몰에서 실시간 라이브 방송 자동화 프로그램과 실시간 챗봇을 만든 경험이 있습니다."
   contact:
-    email: ""
-    github_url: ""
-    blog_url: ""
-    linkedin_url: ""
+    email: "(더미) developer@example.invalid"
+    github_url: "(더미) GitHub 프로필"
+    blog_url: "(더미) 기술 블로그"
+    linkedin_url: "(더미) LinkedIn 프로필"
 
 experience:
   - id: commerce-live-automation-and-chatbot
     context: "삼성 공식 온라인 파트너스 쇼핑몰"
     role: "개발자"
-    period: ""
+    period: "(더미) 2024.03–2024.12"
     contributions:
       - "쇼핑몰 실시간 라이브 방송 자동화 프로그램 개발"
       - "쇼핑몰 실시간 챗봇 개발"
-    # 작업별 사용 기술, 기간, 담당 범위와 결과는 추가 자료를 받으면 기입한다.
+    results:
+      - "(더미) 방송 준비 단계의 반복 작업을 줄인 결과 예시"
     technologies:
       - "Python"
       - "PyQt"
@@ -27,6 +28,13 @@ featured_project_ids:
   - sample-policy-rag
   - sample-support-triage
 
-skills: []
-education: []
-certifications: []
+skills:
+  - "Python"
+  - "PyQt"
+  - "Selenium"
+activities:
+  - "(더미) 개발 스터디 참여"
+education:
+  - "(더미) 예시대학교 컴퓨터공학과"
+certifications:
+  - "(더미) 예시 기술 자격"

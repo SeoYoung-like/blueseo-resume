@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- verify-pdf 단위 fixture(T027): 홈 축약본. 인쇄 대상 범위 = main#resume - [data-screen-only]. 짝 PDF 모델은 *.pdf.json(손으로 쓴 추출 결과). -->
+<html lang="ko">
+<head><meta charset="utf-8"><title>fixture</title></head>
+<body>
+<header data-screen-only><nav><a href="/blueseo-resume/">홈(이력서)</a> <a href="/blueseo-resume/projects/">프로젝트</a></nav></header>
+<main id="resume">
+  <h1>fixture 홍길동</h1>
+  <p class="title">개발자</p>
+  <ul class="contact">
+    <li><a href="mailto:fixture@example.com">fixture@example.com</a></li>
+    <li><a href="https://github.com/example-fixture/changed">GitHub</a></li>
+  </ul>
+  <div class="profile-actions" data-screen-only>
+    <a class="button" href="/blueseo-resume/resume.pdf" download>기본 PDF 다운로드</a>
+    <button type="button" hidden>PDF로 저장</button>
+  </div>
+  <h2>소개</h2>
+  <p>첫 문단: 반복 작업을 자동화했습니다.</p>
+  <p>둘째 문단: 운영 화면을 다듬었습니다.</p>
+  <h2>대표 프로젝트</h2>
+  <h3>fixture 프로젝트</h3>
+  <a class="inline-link" href="/blueseo-resume/projects/alpha/">상세 보기 <span aria-hidden="true">→</span></a>
+</main>
+</body>
+</html>

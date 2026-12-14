@@ -1,0 +1,48 @@
+{%- comment -%}
+인쇄 편집기(T033, FR-032~036·042, D2 O-07 네이티브 <dialog> 전체 오버레이). 홈에서만 넣는다(page.print_editor).
+스크립트(print-editor.js)가 동작할 때만 #open-editor가 보이고, 이 대화상자는 그 버튼으로만 열린다.
+#print-output은 대화상자 밖의 출력 전용 컨테이너다: 화면에서 숨기고, body.print-editing 인쇄에서만 편집 복사본을 담아 출력한다.
+{%- endcomment -%}
+<dialog class="editor" id="print-editor" aria-labelledby="editor-title" data-screen-only data-baseurl="{{ site.baseurl }}">
+  <header class="editor-top">
+    <div class="editor-top-inner">
+      <h2 id="editor-title" tabindex="-1">인쇄 편집</h2>
+      <div class="editor-top-actions">
+        <button type="button" class="button" id="back-to-tools" hidden>편집 도구로</button>
+        <button type="button" class="button" id="close-editor">편집 닫기</button>
+      </div>
+    </div>
+  </header>
+  <div class="editor-workspace">
+    <section class="editor-controls" aria-label="인쇄 편집 도구">
+      <div>
+        <label class="control-label" for="print-block-select">인쇄 항목</label>
+        <div class="select-wrap">
+          <select id="print-block-select" aria-describedby="selected-block-name"></select>
+        </div>
+        <p class="selected-block-name" id="selected-block-name"></p>
+      </div>
+      <div>
+        <p class="margin-readout">추가 앞 여백 <output id="margin-value" for="print-block-select">0mm</output></p>
+        <div class="stepper">
+          <button type="button" class="button" id="space-minus" aria-controls="editor-sheet">앞 여백 −</button>
+          <button type="button" class="button" id="space-plus" aria-controls="editor-sheet">앞 여백 +</button>
+        </div>
+      </div>
+      <label class="break-toggle"><input type="checkbox" id="page-break">새 페이지에서 시작</label>
+      <p id="first-block-hint" class="hint" hidden>첫 항목은 새 페이지로 시작하지 않습니다.</p>
+      <button type="button" class="button preview-jump" id="view-selected">미리보기에서 보기</button>
+      <div class="editor-actions">
+        <button type="button" class="button" id="save-layout">임시저장</button>
+        <button type="button" class="button" id="reset-layout">기본 배치로 초기화</button>
+        <button type="button" class="button button--primary" id="print-layout">인쇄 / PDF 저장</button>
+      </div>
+      <p class="editor-status" id="editor-status" aria-live="polite" data-error="false"></p>
+    </section>
+    <section class="preview-region" aria-labelledby="preview-heading">
+      <h3 class="preview-heading" id="preview-heading">A4 미리보기</h3>
+      <div class="sheet-wrap"><div class="sheet paper-type" id="editor-sheet"></div></div>
+    </section>
+  </div>
+</dialog>
+<div id="print-output" class="paper-type"></div>

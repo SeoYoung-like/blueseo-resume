@@ -1,0 +1,198 @@
+{
+  "pymupdf": "2.2",
+  "default": {
+    "sha256": "d4729fb8c28981645e0159127af2517edc220e3cd033f91b74624950875dc92d",
+    "pages": [
+      {
+        "width_pt": 594.96,
+        "height_pt": 841.92,
+        "leftmost_text_pt": 39.75,
+        "first_text": "(더미) 홍길동",
+        "links": [
+          "https://seoyoung-like.github.io/blueseo-resume/projects/sample-policy-rag/",
+          "https://seoyoung-like.github.io/blueseo-resume/projects/sample-support-triage/"
+        ]
+      }
+    ],
+    "career": {
+      "page": 1,
+      "y_pt": 216.583
+    },
+    "first_bullet": {
+      "page": 1,
+      "y_pt": 250.509
+    },
+    "forced_project": {
+      "page": 1,
+      "y_pt": 422.833
+    }
+  },
+  "edited": {
+    "chromium": {
+      "sha256": "f0b80090eb23acd63a19a0d1e3e9bb7b32ff034c4bc8867f1cc08d0902a67f65",
+      "pages": [
+        {
+          "width_pt": 594.96,
+          "height_pt": 841.92,
+          "leftmost_text_pt": 39.75,
+          "first_text": "(더미) 홍길동",
+          "links": [
+            "https://seoyoung-like.github.io/blueseo-resume/projects/sample-policy-rag/"
+          ]
+        },
+        {
+          "width_pt": 594.96,
+          "height_pt": 841.92,
+          "leftmost_text_pt": 39.75,
+          "first_text": "(더미) B2B SaaS 고객 문의 분류·배정 에이전트",
+          "links": [
+            "https://seoyoung-like.github.io/blueseo-resume/projects/sample-support-triage/"
+          ]
+        }
+      ],
+      "career": {
+        "page": 1,
+        "y_pt": 239.083
+      },
+      "first_bullet": {
+        "page": 1,
+        "y_pt": 273.009
+      },
+      "forced_project": {
+        "page": 2,
+        "y_pt": 53.083
+      },
+      "career_delta_mm": 7.938
+    },
+    "chrome": {
+      "sha256": "3b3a95a8ddf27adc4deb0d001e191ae668d4d10d6331c731642d3d2dfdb81f79",
+      "pages": [
+        {
+          "width_pt": 594.96,
+          "height_pt": 841.92,
+          "leftmost_text_pt": 39.75,
+          "first_text": "(더미) 홍길동",
+          "links": [
+            "https://seoyoung-like.github.io/blueseo-resume/projects/sample-policy-rag/"
+          ]
+        },
+        {
+          "width_pt": 594.96,
+          "height_pt": 841.92,
+          "leftmost_text_pt": 39.75,
+          "first_text": "(더미) B2B SaaS 고객 문의 분류·배정 에이전트",
+          "links": [
+            "https://seoyoung-like.github.io/blueseo-resume/projects/sample-support-triage/"
+          ]
+        }
+      ],
+      "career": {
+        "page": 1,
+        "y_pt": 239.083
+      },
+      "first_bullet": {
+        "page": 1,
+        "y_pt": 273.009
+      },
+      "forced_project": {
+        "page": 2,
+        "y_pt": 53.083
+      },
+      "career_delta_mm": 7.938
+    },
+    "msedge": {
+      "sha256": "84ec56eb3794dc0555998d03993570921a08c95e7a1f422a56454682a54d54e8",
+      "pages": [
+        {
+          "width_pt": 594.96,
+          "height_pt": 841.92,
+          "leftmost_text_pt": 39.75,
+          "first_text": "(더미) 홍길동",
+          "links": [
+            "https://seoyoung-like.github.io/blueseo-resume/projects/sample-policy-rag/"
+          ]
+        },
+        {
+          "width_pt": 594.96,
+          "height_pt": 841.92,
+          "leftmost_text_pt": 39.75,
+          "first_text": "(더미) B2B SaaS 고객 문의 분류·배정 에이전트",
+          "links": [
+            "https://seoyoung-like.github.io/blueseo-resume/projects/sample-support-triage/"
+          ]
+        }
+      ],
+      "career": {
+        "page": 1,
+        "y_pt": 239.083
+      },
+      "first_bullet": {
+        "page": 1,
+        "y_pt": 273.009
+      },
+      "forced_project": {
+        "page": 2,
+        "y_pt": 53.083
+      },
+      "career_delta_mm": 7.938
+    }
+  },
+  "long": {
+    "sha256": "b89e1aac577f7fa7a59105e463f52436f02288694171109bf16a85eec0964b34",
+    "pages": [
+      {
+        "width_pt": 594.96,
+        "height_pt": 841.92,
+        "leftmost_text_pt": 39.75,
+        "first_text": "(더미) 홍길동",
+        "links": []
+      },
+      {
+        "width_pt": 594.96,
+        "height_pt": 841.92,
+        "leftmost_text_pt": 39.75,
+        "first_text": "경력",
+        "links": []
+      },
+      {
+        "width_pt": 594.96,
+        "height_pt": 841.92,
+        "leftmost_text_pt": 39.75,
+        "first_text": "(더미) 긴 경력 검수 24 · 긴 경력 항목이 다음 페이지에서 계속 이어지는 흐름을 확인합니다.",
+        "links": [
+          "https://seoyoung-like.github.io/blueseo-resume/projects/sample-policy-rag/",
+          "https://seoyoung-like.github.io/blueseo-resume/projects/sample-support-triage/"
+        ]
+      }
+    ],
+    "career": {
+      "page": 2,
+      "y_pt": 87.583
+    },
+    "first_bullet": {
+      "page": 2,
+      "y_pt": 121.509
+    },
+    "long_first": {
+      "page": 2,
+      "y_pt": 192.009
+    },
+    "forced_project": {
+      "page": 3,
+      "y_pt": 479.833
+    },
+    "long_last": {
+      "page": 3,
+      "y_pt": 360.009
+    }
+  },
+  "contrast": {
+    "body_on_white": 17.85,
+    "secondary_on_white": 7.58,
+    "link_focus_and_button_on_white": 6.7,
+    "focus_on_workspace": 5.79,
+    "control_outline_on_white": 4.76,
+    "disabled_text_on_canvas": 7.24,
+    "failure_text_on_light_red": 7.6
+  }
+}

@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>srcset 쉼표</title></head>
+<body>
+<!-- fix-004 F-001: URL 안의 쉼표(외부 CDN 변환 경로·data: URL·끝 쉼표)는 후보 경계가 아니다. 뒤의 내부 후보 두 개만 missing이어야 한다. -->
+<img alt="" src="assets/a.png" srcset="https://cdn.example.com/img/w_200,h_100,c_fill/photo.png 1x, assets/after-cdn.png 2x">
+<img alt="" src="assets/a.png" srcset="data:image/png;base64,iVBORw0KGgo= 1x,assets/after-data.png 2x">
+<picture><source srcset="https://cdn.example.com/a,b.webp,, assets/a.png 2x"><img alt="" src="assets/a.png"></picture>
+<img alt="" src="assets/a.png" srcset="assets/a.png 480w, https://cdn.example.com/x.png?size=1,2 800w" sizes="(min-width: 600px) 50vw, 100vw">
+</body>
+</html>

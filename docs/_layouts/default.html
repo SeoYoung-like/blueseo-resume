@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="{{ site.lang | default: 'ko' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if page.layout == 'project' %}{% include project-title.html project=page %} · {% elsif page.title %}{{ page.title | escape }} · {% endif %}{{ site.title | escape }}</title>
+  <link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}">
+  <link rel="stylesheet" href="{{ '/assets/print.css' | relative_url }}">
+  {%- if page.print_editor %}
+  <script type="module" src="{{ '/assets/print-editor.js' | relative_url }}"></script>
+  {%- endif %}
+</head>
+<body data-public-base="{{ site.url }}{{ site.baseurl }}/">
+  <div id="public-page">
+  <header class="site-header" data-screen-only>
+    {% include nav.html %}
+  </header>
+  <div class="public-shell{% if page.shell_class %} {{ page.shell_class }}{% endif %}">
+{{ content }}
+  </div>
+  </div>
+  {%- if page.print_editor %}
+  {% include print-editor.html %}
+  {%- endif %}
+</body>
+</html>
