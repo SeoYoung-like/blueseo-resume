@@ -7,6 +7,7 @@
 /docs/.jekyll-metadata
 /docs/_site/
 /docs/resume.pdf
+/docs/001-github-pages-resume/
 /node_modules/
 /.env
 /.env.*
