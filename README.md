@@ -22,7 +22,7 @@
 | 자기소개서 수정 | [docs/about.md](docs/about.md) | 맨 위 `---` 사이의 설정은 그대로 두고 아래 본문만 고칩니다 |
 | 프로젝트 추가 | [docs/projects/](docs/projects/) | 기존 프로젝트 파일을 복사해 `<id>.md`로 저장하고 `id`, `title`, `permalink: /projects/<id>/`, `summary`, 본문(`## 문제`부터)을 바꿉니다. 목록과 홈에 보이려면 `featured_project_ids`에 같은 `id`를 넣습니다 |
 
-필드 규칙 전체는 [데이터 모델](docs/001-github-pages-resume/data-model.md)에 있습니다.
+원고 작성 예시는 [콘텐츠 작성 양식](planning/03-콘텐츠-작성-양식.md)을 참고하세요.
 
 ### 예시 원고 교체 규칙
 
@@ -70,7 +70,7 @@
 
 ### 로컬에서 같은 검사 실행(선택)
 
-Node 24와 Docker가 필요합니다. 저장소 루트에서 실행합니다. Git Bash에서는 `docker run` 앞에 `MSYS_NO_PATHCONV=1`을 붙이고 `${PWD}` 대신 `$(pwd -W)`를 씁니다. 세부 설명은 [quickstart](docs/001-github-pages-resume/quickstart.md)에 있습니다.
+Node 24와 Docker가 필요합니다. 저장소 루트에서 실행합니다. Git Bash에서는 `docker run` 앞에 `MSYS_NO_PATHCONV=1`을 붙이고 `${PWD}` 대신 `$(pwd -W)`를 씁니다.
 
 ```bash
 npm ci --no-audit --no-fund
