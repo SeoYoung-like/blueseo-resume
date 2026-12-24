@@ -8,6 +8,7 @@ import { test, expect, siteDir, readResume, readProjects, expectedTitle, PUBLIC_
 import { buildPdf } from '../../scripts/build-pdf.mjs';
 import { verifyPdf } from '../../scripts/verify-pdf.mjs';
 import { readPdf } from '../../scripts/pdf-read.mjs';
+import { probeBrowser } from './support/storage-probe.mjs';
 
 const squash = (s) => s.replace(/\s+/g, '');
 const PREFIX_FIXTURES = [['sample-no-prefix', 1], ['sample-with-prefix', 1], ['real-project', 0]];
@@ -46,13 +47,12 @@ test.describe('기본 PDF', () => {
     expect(r.pages).toBeGreaterThanOrEqual(3);
   });
 
-  test('홈의 기본 PDF 다운로드는 같은 배포의 resume.pdf(_site)이고 그 파일이 검증을 통과한다', async ({ page, sites }) => {
+  test('같은 배포의 resume.pdf(_site)는 접두사 경로에서 열리고 그 파일이 검증을 통과한다(r5: 홈의 다운로드 링크는 없다)', async ({ page, sites }) => {
     const file = path.join(siteDir(), 'resume.pdf');
     expect(existsSync(file), '`_site/resume.pdf` 없음: 빌드 뒤 scripts/build-pdf.mjs를 먼저 실행(quickstart §PDF)').toBe(true);
     const base = await sites();
     await page.goto(base);
-    const link = page.getByRole('link', { name: '기본 PDF 다운로드' });
-    await expect(link).toHaveAttribute('href', '/blueseo-resume/resume.pdf');
+    await expect(page.locator('a[href$="resume.pdf"], a[download]'), '이력서 화면에는 PDF 다운로드 링크가 없다').toHaveCount(0);
     const res = await page.request.get(new URL('/blueseo-resume/resume.pdf', base).href);
     expect(res.status()).toBe(200);
     expect((await res.body()).subarray(0, 5).toString()).toBe('%PDF-');
@@ -110,8 +110,11 @@ test.describe('기본 PDF', () => {
 
       // 1) 생성기: 새 컨텍스트라 저장본이 보이지 않고 PDF 위치가 같다
       const out = testInfo.outputPath('with-storage.pdf');
-      const result = await buildPdf({ url: base, publicBase: PUBLIC_BASE, out, browser });
-      expect(result.storageItems, '생성기 컨텍스트의 localStorage 항목 수').toBe(0);
+      const probe = probeBrowser(browser);
+      await buildPdf({ url: base, publicBase: PUBLIC_BASE, out, browser: probe.browser });
+      // R1-F-001: 생성기는 항목 수를 세는 것도 포함해 저장소에 닿지 않는다(접근 시도 기록 0건). 생성 컨텍스트의 저장소도 비어 있다.
+      expect(probe.attempts, '생성 경로의 저장소 접근 시도').toEqual([]);
+      expect(probe.states.flatMap((state) => state.origins.flatMap((origin) => origin.localStorage)), '생성기 컨텍스트의 localStorage 항목').toEqual([]);
       const gen = await readPdf(out);
       // 2) 저장본이 있는 홈 자체의 기본 인쇄(편집 전)도 같다
       await page.reload();
@@ -149,21 +152,12 @@ test('build-pdf CLI: 실제 _site에서 종료 0이고 PDF를 만든다', async 
   expect(readFileSync(out).subarray(0, 5).toString()).toBe('%PDF-');
 });
 
-test('브라우저가 localStorage 접근을 차단해도 기본 PDF를 생성하고 검증한다', async ({ sites, browser }, testInfo) => {
-  const blockedStorage = {
-    async newContext() {
-      const context = await browser.newContext();
-      await context.addInitScript(() => {
-        Object.defineProperty(window, 'localStorage', {
-          get() { throw new DOMException('Storage is blocked', 'SecurityError'); },
-        });
-      });
-      return context;
-    },
-  };
+test('브라우저가 localStorage 접근을 차단해도 기본 PDF를 생성하고 검증한다(접근 시도 자체도 없다)', async ({ sites, browser }, testInfo) => {
+  // 접근 즉시 SecurityError를 던지는 환경. 트랩은 시도를 기록한 뒤 던진다(R1-F-001: 숨기지 않고 센다).
+  const probe = probeBrowser(browser, { block: true });
   const out = testInfo.outputPath('blocked-storage.pdf');
-  const result = await buildPdf({ url: await sites(), publicBase: PUBLIC_BASE, out, browser: blockedStorage });
-  expect(result.storageItems).toBeNull();
+  await buildPdf({ url: await sites(), publicBase: PUBLIC_BASE, out, browser: probe.browser });
+  expect(probe.attempts, '차단 환경에서도 생성 경로는 저장소에 닿지 않는다').toEqual([]);
   expect((await verifyAgainst('default', out)).failures).toEqual([]);
 });
 
@@ -185,7 +179,7 @@ test('build-pdf CLI: 실제 사이트 사본에서 @font-face 선언만 지우�
 
 test('verify-pdf CLI: 실제 PDF에서 통과 0, 다른 원고 HTML과 비교하면 1', async ({ sites, browser }, testInfo) => {
   const pdf = await pdfFor('default', { sites, browser }, testInfo);
-  const run = (html) => spawnSync(process.execPath, ['scripts/verify-pdf.mjs', '--pdf', pdf, '--html', html, '--public', PUBLIC_BASE], { encoding: 'utf8', env: { ...process.env, GITHUB_STEP_SUMMARY: '' } });
+  const run = (html) => spawnSync(process.execPath, ['scripts/verify-pdf.mjs', '--pdf', pdf, '--html', html, '--public', PUBLIC_BASE], { encoding: 'utf8' });
   const ok = run(path.join(siteDir(), 'index.html'));
   expect(ok.status, ok.stdout + ok.stderr).toBe(0);
   const bad = run(path.join(siteDir('contact-change'), 'index.html'));

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 360px 모바일 캡처(T038, FR-051·053, US7 AS2·4, plan §5). PR 검토용 산출물 `mobile-captures`의 내용을 만든다.
+// 360px 모바일 캡처(T038, FR-051·053, US7 AS2·4). 공개 전에 좁은 화면을 눈으로 확인할 그림을 만든다.
 //
 //   node scripts/capture-mobile.mjs --site _site [--prefix /blueseo-resume/] [--docs docs] --out captures
 //   node scripts/capture-mobile.mjs --base http://127.0.0.1:4173/blueseo-resume/ [--docs docs] --out captures
@@ -7,8 +7,9 @@
 //
 // 캡처 대상은 원고(check-content의 같은 파서 결과)로 정한다: 홈·프로젝트 목록·상세 1편·자기소개서 4장.
 // 상세는 첫 대표 ID, 대표 목록이 비면 첫 상세 원고 파일. 상세 원고와 대표 ID가 모두 없을 때만 3장 + 생략 사유 파일.
-// 원고 오류(대표 ID에 상세 없음 등), 페이지 응답 오류(404 포함), 필수 장수·360px PNG 미달은 종료 1. 인자 오류는 2.
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+// 원고 오류(대표 ID에 상세 없음 등), 페이지 응답 오류(404 포함), 필수 장수·360px PNG 미달은 종료 1. 인자 오류(같은 인자 두 번 포함)는 2.
+// --out의 이전 캡처는 지우고 새로 만든다. 다른 파일은 건드리지 않는다.
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkContent } from './check-content.mjs';
@@ -87,7 +88,7 @@ export function checkCaptureFiles(dir, plan) {
 }
 
 /**
- * 계획대로 캡처한다. 이전 실행의 같은 이름 파일은 먼저 지운다(다른 파일은 건드리지 않음).
+ * 계획대로 캡처해 outDir에 놓는다. 이전 캡처와 생략 사유 파일은 먼저 지운다.
  * @returns {Promise<{ results: {file: string, url: string, status: number, width: number, height: number, scrollWidth: number}[] }>}
  */
 export async function captureMobile({ baseUrl, outDir, plan, browser }) {
@@ -138,41 +139,47 @@ export function formatSummary({ plan, results = [], check, error }) {
   return out.join('\n');
 }
 
+/** 같은 인자를 두 번 주면 던진다. */
 export function parseArgs(argv) {
-  const args = { docs: 'docs', prefix: DEFAULTS.prefix };
+  const args = { prefix: DEFAULTS.prefix };
   const keys = { '--base': 'base', '--site': 'site', '--prefix': 'prefix', '--docs': 'docs', '--out': 'out' };
+  const given = new Set();
   for (let i = 0; i < argv.length; i += 2) {
-    if (!keys[argv[i]] || argv[i + 1] === undefined) throw new Error(`알 수 없는 인자 또는 값 없음: ${argv[i]}`);
-    args[keys[argv[i]]] = argv[i + 1];
+    const key = Object.hasOwn(keys, argv[i]) ? keys[argv[i]] : undefined;
+    if (!key || argv[i + 1] === undefined) throw new Error(`알 수 없는 인자 또는 값 없음: ${argv[i]}`);
+    if (given.has(key)) throw new Error(`같은 인자를 두 번 줄 수 없습니다: ${argv[i]}`);
+    given.add(key);
+    args[key] = argv[i + 1];
   }
   if (!args.out) throw new Error('--out <캡처 폴더>가 필요합니다.');
   if (Boolean(args.base) === Boolean(args.site)) throw new Error('--base 또는 --site 중 하나가 필요합니다.');
   if (args.base) new URL(args.base);
-  if (args.site && (!existsSync(args.site) || !statSync(args.site).isDirectory())) throw new Error(`빌드 폴더가 없습니다: ${args.site}`);
-  if (!existsSync(args.docs) || !statSync(args.docs).isDirectory()) throw new Error(`원고 폴더가 없습니다: ${args.docs}`);
+  args.docs ??= 'docs';
   args.prefix = normalizePrefix(args.prefix);
+  for (const [what, dir] of [['빌드 폴더', args.site], ['원고 폴더', args.docs]]) {
+    if (dir && !(existsSync(dir) && statSync(dir).isDirectory())) throw new Error(`${what}가 없습니다: ${dir}`);
+  }
   return args;
 }
+
+const USAGE = '사용법: node scripts/capture-mobile.mjs (--site _site [--prefix /blueseo-resume/] | --base <사이트 URL>) [--docs docs] --out captures';
 
 async function main() {
   let args;
   try {
     args = parseArgs(process.argv.slice(2));
   } catch (err) {
-    console.error(`capture-mobile: ${err.message}\n사용법: node scripts/capture-mobile.mjs (--site _site [--prefix /blueseo-resume/] | --base <사이트 URL>) [--docs docs] --out captures`);
+    console.error(`capture-mobile: ${err.message}\n${USAGE}`);
     process.exit(2);
   }
-  const report = (text) => {
-    console.log(text);
-    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${text}\n`);
-  };
   const plan = planCaptures(checkContent({ docsDir: args.docs }));
   if (!plan.ok) {
-    report(formatSummary({ plan }));
+    console.log(formatSummary({ plan }));
     process.exit(1);
   }
   let server;
   let results = [];
+  let outcome;
   try {
     let baseUrl = args.base;
     if (args.site) {
@@ -184,16 +191,14 @@ async function main() {
       baseUrl = `http://127.0.0.1:${server.address().port}${args.prefix}`;
     }
     ({ results } = await captureMobile({ baseUrl, outDir: args.out, plan }));
+    outcome = { check: checkCaptureFiles(args.out, plan) };
   } catch (err) {
-    report(formatSummary({ plan, results, error: err.message }));
-    process.exitCode = 1;
-    return;
+    outcome = { error: err.message };
   } finally {
     if (server) await new Promise((r) => server.close(r));
   }
-  const check = checkCaptureFiles(args.out, plan);
-  report(formatSummary({ plan, results, check }));
-  process.exitCode = check.ok ? 0 : 1;
+  console.log(formatSummary({ plan, results, ...outcome }));
+  process.exitCode = outcome.check?.ok ? 0 : 1;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

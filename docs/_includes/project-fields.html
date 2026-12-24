@@ -9,8 +9,10 @@
 {%- assign pf_stack = '' -%}
 {%- assign pf_topics = '' -%}
 {%- if include.detail -%}
-  {%- if pf.stack and pf.stack.size > 0 -%}{%- assign pf_stack = pf.stack | join: ', ' | strip -%}{%- endif -%}
-  {%- if pf.llm_topics and pf.llm_topics.size > 0 -%}{%- assign pf_topics = pf.llm_topics | join: ', ' | strip -%}{%- endif -%}
+  {%- include clean-list.html values=pf.stack -%}
+  {%- assign pf_stack = clean_list | join: ', ' -%}
+  {%- include clean-list.html values=pf.llm_topics -%}
+  {%- assign pf_topics = clean_list | join: ', ' -%}
 {%- endif -%}
 {%- if pf_period != '' or pf_role != '' or pf_team != '' or pf_stack != '' or pf_topics != '' %}
 <dl class="{{ include.class }}">

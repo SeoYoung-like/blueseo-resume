@@ -24,7 +24,8 @@ test.describe('프로젝트 목록', () => {
     await expect(cards).toHaveCount(ids.length);
     await expect(cards.getByRole('heading', { level: 2 })).toHaveText(ids.map((id) => expectedTitle(projects.get(id))));
     await expect(cards.locator(':scope > p')).toHaveText(ids.map((id) => projects.get(id).summary));
-    const links = cards.getByRole('link', { name: /상세 보기/ });
+    // T053: 상세로 가는 링크는 제목(h2) 링크 하나다(별도 '상세 보기' 링크 없음, planning/08).
+    const links = cards.locator('h2 a.project-destination');
     expect(await links.evaluateAll((as) => as.map((a) => a.getAttribute('href'))))
       .toEqual(ids.map((id) => `/blueseo-resume${projects.get(id).permalink}`));
     await expect(page.locator('main .empty')).toHaveCount(ids.length === 0 ? 1 : 0);
@@ -43,14 +44,14 @@ test.describe('프로젝트 목록', () => {
     await expect(page.locator('main .empty')).toHaveText('등록된 프로젝트가 없습니다.');
   });
 
-  test('project-full: 카드는 썸네일 → 제목 → 기간·역할·팀 → 요약 → 외부 링크 → 상세 보기 순이고 값이 있는 행만 있다', async ({ page, sites }) => {
+  test('project-full: 카드는 썸네일 → 제목 → 기간·역할·팀 → 요약 → 외부 링크 → 미리보기 원본 순이고 값이 있는 행만 있다', async ({ page, sites }) => {
     await openList(page, sites, 'project-full');
     const [fullId, plainId] = readResume('project-full').featured_project_ids;
     const projects = readProjects('project-full');
     const full = projects.get(fullId);
     const card = page.locator('main .project-card').first();
     const parts = await card.evaluate((el) => [...el.children].map((c) => c.tagName.toLowerCase() + (c.className ? `.${c.className.split(' ')[0]}` : '')));
-    expect(parts).toEqual(['figure', 'h2', 'dl.project-card-fields', 'p', 'div.project-links', 'a.inline-link']);
+    expect(parts).toEqual(['figure', 'h2', 'dl.project-card-fields', 'p', 'div.project-links', 'template']);
     await expect(card.locator('img')).toHaveAttribute('src', `/blueseo-resume${full.thumbnail}`);
     await expect(card.locator('img')).toHaveAttribute('alt', full.thumbnail_alt);
     await expect(card.locator('dl dt')).toHaveText(['기간', '역할', '팀']);
@@ -148,7 +149,7 @@ test.describe('프로젝트 상세', () => {
     const projects = readProjects('project-edge');
     await openList(page, sites, 'project-edge');
     const cards = page.locator('article.project-card');
-    await expect(cards.locator('h2')).toHaveText([projects.get('fx-blank-thumb').title, projects.get('fx-deco-thumb').title]);
+    await expect(cards.locator('h2')).toHaveText(['fx-blank-thumb', 'fx-deco-thumb', 'fx-dummy-thumb'].map((id) => projects.get(id).title));
     await expect(cards.nth(0).locator('figure, img')).toHaveCount(0);
     await expect(cards.nth(1).locator('img')).toHaveAttribute('alt', '');
     await openDetail(page, sites, 'project-edge', projects.get('fx-blank-thumb'));
@@ -156,6 +157,37 @@ test.describe('프로젝트 상세', () => {
     await openDetail(page, sites, 'project-edge', projects.get('fx-deco-thumb'));
     await expect(page.locator('main figure img')).toHaveAttribute('alt', '');
     await expect(page.locator('main figcaption')).toHaveCount(0);
+  });
+
+  test('project-edge: (더미) 썸네일은 이미지를 만들지 않고, 빈 필드와 빈 목록 항목은 보이지 않는다', async ({ page, sites }) => {
+    const dummy = readProjects('project-edge').get('fx-dummy-thumb');
+    await openList(page, sites, 'project-edge');
+    await expect(page.locator('article.project-card').nth(2).locator('figure, img, dl')).toHaveCount(0);
+    // 미리보기 원본(<template>)에도 깨진 이미지가 들어가지 않는다
+    const preview = await page.locator('article.project-card').nth(2).locator('template').evaluate((t) => t.innerHTML);
+    expect(preview).not.toContain('<img');
+    await openDetail(page, sites, 'project-edge', dummy);
+    await expect(page.locator('main figure, main img, main figcaption')).toHaveCount(0);
+    await expect(page.locator('main .project-metadata dt')).toHaveText(['기술 스택']);
+    await expect(page.locator('main .project-metadata dd')).toHaveText(['Java, Go']);
+  });
+
+  test('project-preview: 좁은 화면에서도 필드 값이 낱말 가운데에서 줄바꿈되지 않는다', async ({ page, sites }) => {
+    await openDetail(page, sites, 'project-preview', readProjects('project-preview').get('fx-pv-long'));
+    await page.evaluate(() => document.fonts.ready);
+    for (let width = 320; width <= 480; width += 32) {
+      await page.setViewportSize({ width, height: 800 });
+      // 공백으로 나눈 낱말 하나가 두 줄 이상에 걸치면 모은다
+      const split = await page.locator('main .project-metadata dd').evaluateAll((els) => els.flatMap((el) => [...el.childNodes]
+        .filter((node) => node.nodeType === Node.TEXT_NODE)
+        .flatMap((node) => [...node.data.matchAll(/\S+/g)].filter((word) => {
+          const range = document.createRange();
+          range.setStart(node, word.index);
+          range.setEnd(node, word.index + word[0].length);
+          return range.getClientRects().length > 1;
+        }).map((word) => word[0]))));
+      expect(split, `${width}px`).toEqual([]);
+    }
   });
 
   for (const [fixture, count] of PREFIX_FIXTURES) {

@@ -1,22 +1,32 @@
 ---
 layout: default
-title: 홈(이력서)
+title: 이력서
 shell_class: home
-print_editor: true
+resume_tools: true
+project_preview: true
 ---
 {%- comment -%}
-이력서 홈(T011). 원고: _data/resume.yml, 대표 프로젝트 제목·요약은 projects/*.md(page.id).
-인쇄 블록(data-model §3)은 각 .print-lead에 둔다. 첫 경력·첫 대표 프로젝트의 .print-lead에는 섹션 제목을 함께 넣는다(D2).
+이력서 홈(T011·T052). 원고: _data/resume.yml, 대표 프로젝트 제목·요약은 projects/*.md(page.id).
+.print-lead는 인쇄에서 "제목 + 첫 본문"을 같은 쪽에 두는 묶음이다. 첫 경력·첫 대표 프로젝트의 .print-lead에는 섹션 제목을 함께 넣는다(D2).
+구역 제목 id(summary-title 등)는 _includes/resume-toc.html의 링크 대상이다(그 파일은 여기서 그린 제목을 보고 링크를 만든다).
+빈 값(빈 문자열·공백·null)은 원고에 없는 것과 같다: 목록은 clean-list.html로 걸러 쓰고, 남는 값이 없는 구역은 제목도 만들지 않는다.
+대표 프로젝트 행(T053): 제목이 상세로 가는 링크이고 .project-destination의 덮개가 행 전체를 누를 수 있게 한다. 별도의 '상세 보기' 링크는 두지 않는다(planning/08).
+포인터 옆 미리보기 원본은 <template>(project-preview.html)이며 assets/project-preview.js가 page.project_preview일 때 불러온다.
+프로필 사진(r5): profile.photo가 쓸 수 있는 값일 때만 figure.profile-photo를 만든다. 인쇄·PDF에도 들어가므로 화면 전용이 아니고,
+첫 화면에 보이는 이미지이므로 lazy loading을 쓰지 않으며(기본 PDF 생성이 load를 기다린다), 설명 글(figcaption)도 만들지 않는다.
 {%- endcomment -%}
 {%- assign resume = site.data.resume -%}
 {%- assign profile = resume.profile -%}
-{%- assign featured_count = 0 -%}
+{%- capture photo_src %}{% include image-src.html value=profile.photo %}{% endcapture -%}
+{%- assign photo_src = photo_src | strip -%}
+{%- assign summary = profile.summary | strip -%}
+{%- assign featured = '' | split: '' -%}
 {%- for fid in resume.featured_project_ids -%}
-  {%- assign fp = site.pages | where: 'id', fid | first -%}
-  {%- if fp -%}{%- assign featured_count = featured_count | plus: 1 -%}{%- endif -%}
+  {%- assign p = site.pages | where: 'id', fid | first -%}
+  {%- if p -%}{%- assign featured = featured | push: p -%}{%- endif -%}
 {%- endfor %}
 <main id="resume" class="print-document">
-  <div class="profile print-group">
+  <div class="profile print-group{% if photo_src != '' %} has-photo{% endif %}">
     <div class="print-lead" data-print-block="profile" data-block-label="프로필">
       <h1>{% include dummy-text.html value=profile.name %}</h1>
       <p class="title">{% include dummy-text.html value=profile.title %}</p>
@@ -42,63 +52,63 @@ print_editor: true
       </ul>
       {%- endif %}
     </div>
-    <div class="profile-actions" data-screen-only>
-      <div class="action-row">
-        <a class="button" href="{{ '/resume.pdf' | relative_url }}" download><span class="action-icon" aria-hidden="true">↓</span>기본 PDF 다운로드</a>
-        <button type="button" class="button button--primary" id="open-editor" aria-describedby="print-help" hidden>PDF로 저장</button>
-      </div>
-      <p class="hint" id="print-help" hidden>인쇄 전에 항목 간격과 페이지 나눔을 조정할 수 있습니다.</p>
-    </div>
+    {%- if photo_src != '' %}
+    <figure class="profile-photo"><img src="{{ photo_src }}" alt="{{ profile.photo_alt | strip | escape }}" width="134" height="134" decoding="async"></figure>
+    {%- endif %}
   </div>
-  {%- if profile.summary %}
+  {%- if summary != '' %}
   <section class="print-group summary" aria-labelledby="summary-title">
     <div class="print-lead" data-print-block="summary" data-block-label="소개">
       <h2 id="summary-title">소개</h2>
-      <p>{% include dummy-text.html value=profile.summary %}</p>
+      <p>{% include dummy-text.html value=summary %}</p>
     </div>
   </section>
   {%- endif %}
   {%- if resume.experience and resume.experience.size > 0 %}
   <section class="print-group" aria-labelledby="experience-title">
     {%- for e in resume.experience %}
+    {%- assign e_period = e.period | strip -%}
+    {%- include clean-list.html values=e.contributions -%}
+    {%- assign contributions = clean_list -%}
+    {%- include clean-list.html values=e.results -%}
+    {%- assign results = clean_list -%}
+    {%- include clean-list.html values=e.technologies -%}
+    {%- assign technologies = clean_list | join: ', ' %}
     <article>
-      <div class="print-lead{% if forloop.first %} site-section--rule{% endif %}" data-print-block="exp-{{ e.id | escape }}" data-block-label="{{ e.context | escape }} · {{ e.role | escape }}">
+      <div class="print-lead" data-print-block="exp-{{ e.id | escape }}" data-block-label="{{ e.context | escape }} · {{ e.role | escape }}">
         {%- if forloop.first %}
         <h2 class="section-lead-title" id="experience-title">경력</h2>
         {%- endif %}
         <div class="work-heading">
-          {%- if e.period %}
-          <p class="date">{% include dummy-text.html value=e.period %}</p>
+          {%- if e_period != '' %}
+          <p class="date">{% include dummy-text.html value=e_period %}</p>
           {%- endif %}
           <h3>{% include dummy-text.html value=e.context %}</h3>
           <p class="work-role">{% include dummy-text.html value=e.role %}</p>
         </div>
-        {%- assign has_contrib = false -%}{%- if e.contributions and e.contributions.size > 0 -%}{%- assign has_contrib = true -%}{%- endif -%}
         {%- assign results_offset = 0 -%}
-        {%- if has_contrib %}
-        <ul class="bullets work-body work-first"><li>{% include dummy-text.html value=e.contributions.first %}</li></ul>
-        {%- elsif e.results and e.results.size > 0 %}
+        {%- if contributions.size > 0 %}
+        <ul class="bullets work-body work-first"><li>{% include dummy-text.html value=contributions.first %}</li></ul>
+        {%- elsif results.size > 0 %}
         {%- comment -%} 기여가 없으면 첫 성과가 첫 본문이 되어 lead 안에 들어간다(D2, fix-003 F-002). {%- endcomment -%}
-        <p class="work-body work-first">{% include dummy-text.html value=e.results.first %}</p>
+        <p class="work-body work-first">{% include dummy-text.html value=results.first %}</p>
         {%- assign results_offset = 1 -%}
         {%- endif %}
       </div>
-      {%- if e.contributions and e.contributions.size > 1 %}
+      {%- if contributions.size > 1 %}
       <ul class="bullets work-body work-extra">
-        {%- for c in e.contributions offset: 1 %}
+        {%- for c in contributions offset: 1 %}
         <li>{% include dummy-text.html value=c %}</li>
         {%- endfor %}
       </ul>
       {%- endif %}
-      {%- assign has_results = false -%}{%- if e.results and e.results.size > results_offset -%}{%- assign has_results = true -%}{%- endif -%}
-      {%- assign has_tech = false -%}{%- if e.technologies and e.technologies.size > 0 -%}{%- assign has_tech = true -%}{%- endif -%}
-      {%- if has_results or has_tech %}
+      {%- if results.size > results_offset or technologies != '' %}
       <div class="work-notes work-body">
-        {%- for r in e.results offset: results_offset %}
+        {%- for r in results offset: results_offset %}
         <p>{% include dummy-text.html value=r %}</p>
         {%- endfor %}
-        {%- if has_tech %}
-        <p class="muted">{{ e.technologies | join: ', ' | escape }}</p>
+        {%- if technologies != '' %}
+        <p class="muted">{{ technologies | escape }}</p>
         {%- endif %}
       </div>
       {%- endif %}
@@ -106,36 +116,34 @@ print_editor: true
     {%- endfor %}
   </section>
   {%- endif %}
-  {%- if featured_count > 0 %}
+  {%- if featured.size > 0 %}
   <section id="featured" class="print-group" aria-labelledby="featured-title">
-    {%- assign featured_rendered = 0 %}
-    {%- for fid in resume.featured_project_ids %}
-    {%- assign p = site.pages | where: 'id', fid | first %}
-    {%- if p %}
+    {%- for p in featured %}
+    {%- assign p_period = p.period | strip -%}
+    {%- assign p_role = p.role | strip -%}
     {%- capture p_title %}{% include project-title.html project=p %}{% endcapture %}
     <article class="project-row">
-      <div class="print-lead{% if featured_rendered == 0 %} site-section--rule{% endif %}" data-print-block="proj-{{ p.id | escape }}" data-block-label="{{ p_title }}">
-        {%- if featured_rendered == 0 %}
+      <div class="print-lead" data-print-block="proj-{{ p.id | escape }}" data-block-label="{{ p_title }}">
+        {%- if forloop.first %}
         <h2 class="section-lead-title" id="featured-title">대표 프로젝트</h2>
         {%- endif %}
-        <h3>{{ p_title }}</h3>
-        {%- if p.period or p.role %}
-        <p class="project-meta">{% if p.period %}{% include dummy-text.html value=p.period %}{% endif %}{% if p.period and p.role %} · {% endif %}{% if p.role %}{% include dummy-text.html value=p.role %}{% endif %}</p>
+        <h3><a class="project-destination" href="{{ p.url | relative_url }}">{{ p_title }}</a></h3>
+        {%- if p_period != '' or p_role != '' %}
+        <p class="project-meta">{% include dummy-text.html value=p_period %}{% if p_period != '' and p_role != '' %} · {% endif %}{% include dummy-text.html value=p_role %}</p>
         {%- endif %}
         <p>{% include dummy-text.html value=p.summary %}</p>
       </div>
-      <a class="inline-link" href="{{ p.url | relative_url }}" aria-label="{{ p_title }} 상세 보기">상세 보기 <span aria-hidden="true">→</span></a>
+      {%- include project-preview.html project=p title=p_title %}
     </article>
-    {%- assign featured_rendered = featured_rendered | plus: 1 %}
-    {%- endif %}
     {%- endfor %}
   </section>
   {%- endif %}
-  {%- if resume.skills and resume.skills.size > 0 %}
+  {%- include clean-list.html values=resume.skills %}
+  {%- if clean_list.size > 0 %}
   <section class="print-group" aria-labelledby="skills-title">
-    <div class="print-lead site-section--rule" data-print-block="section-skills" data-block-label="기술">
+    <div class="print-lead" data-print-block="section-skills" data-block-label="기술">
       <h2 id="skills-title">기술</h2>
-      <p>{{ resume.skills | join: ', ' | escape }}</p>
+      <p>{{ clean_list | join: ', ' | escape }}</p>
     </div>
   </section>
   {%- endif %}
@@ -144,11 +152,12 @@ print_editor: true
   {%- assign key = pair | split: ':' | first %}
   {%- assign label = pair | split: ':' | last %}
   {%- assign items = resume[key] %}
-  {%- if items and items.size > 0 %}
+  {%- include clean-list.html values=items %}
+  {%- if clean_list.size > 0 %}
   <section class="print-group" aria-labelledby="{{ key }}-title">
-    <div class="print-lead site-section--rule" data-print-block="section-{{ key }}" data-block-label="{{ label }}">
+    <div class="print-lead" data-print-block="section-{{ key }}" data-block-label="{{ label }}">
       <h2 id="{{ key }}-title">{{ label }}</h2>
-      {%- for item in items %}
+      {%- for item in clean_list %}
       <p>{% include dummy-text.html value=item %}</p>
       {%- endfor %}
     </div>

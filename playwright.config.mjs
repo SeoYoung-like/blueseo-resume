@@ -7,9 +7,8 @@ export default defineConfig({
   testMatch: '**/*.spec.mjs',
   outputDir: './test-results',
   fullyParallel: true,
-  forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  forbidOnly: true, // 남겨 둔 test.only 때문에 나머지 시험을 건너뛴 채 통과하지 않게 한다
+  reporter: 'list',
   expect: { timeout: 3000 },
   use: {
     trace: 'retain-on-failure',

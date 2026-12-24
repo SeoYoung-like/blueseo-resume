@@ -1,4 +1,4 @@
-# E2E fixture: docs/_data/resume.yml(BATCH-004 후보) 사본. 차이: featured_project_ids를 [fx-space-id, fx-blank-thumb, fx-deco-thumb]로(fix-004 F-002·F-004)
+# E2E fixture: docs/_data/resume.yml(BATCH-004 후보) 사본. 차이: featured_project_ids를 [fx-space-id, fx-blank-thumb, fx-deco-thumb, fx-dummy-thumb]로(fix-004 F-002·F-004)
 profile:
   name: "(더미) 홍길동"
   title: "개발자"
@@ -29,6 +29,7 @@ featured_project_ids:
   - fx-space-id
   - fx-blank-thumb
   - fx-deco-thumb
+  - fx-dummy-thumb
 
 skills:
   - "Python"

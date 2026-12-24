@@ -1,5 +1,5 @@
 // E2E 공통 지원: 빌드된 사이트를 실제 접두사로 서빙하는 worker fixture와 원고 읽기 도우미.
-// 사이트는 미리 `scripts/build-sites.sh`(Docker Ruby)로 빌드한다. 서버는 BATCH-002의 createSiteServer를
+// 사이트는 미리 `scripts/build-sites.sh`(Docker Ruby)로 빌드한다. 서버는 createSiteServer를
 // 127.0.0.1의 빈 포트(0)에 띄우므로 고정 포트 충돌이나 webServer 준비 대기가 없다.
 import { test as base, expect } from '@playwright/test';
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
@@ -11,7 +11,12 @@ import { createSiteServer } from '../../../scripts/serve-site.mjs';
 export const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 export const PREFIX = '/blueseo-resume/';
 export const PUBLIC_BASE = 'https://seoyoung-like.github.io/blueseo-resume/';
-const sourceDir = (name) => name === 'default' ? path.join(REPO, 'docs') : path.join(REPO, '_fixture-docs', name);
+/** 그 사이트를 빌드할 때 실제로 쓴 원고 사본. 지금의 docs/가 아니다. */
+export function sourceDir(name = 'default') {
+  const dir = path.join(REPO, '_fixture-docs', name);
+  if (!existsSync(path.join(dir, '_data'))) throw new Error(`빌드 원고 사본 없음: ${dir} — scripts/build-sites.sh를 Docker Ruby에서 다시 실행한다(quickstart §1).`);
+  return dir;
+}
 
 /** 사이트 이름(`default` 또는 fixture 이름)의 빌드 폴더. */
 export function siteDir(name = 'default') {
@@ -54,7 +59,7 @@ function readFront(file) {
   return m ? YAML.parse(m[1]) : {};
 }
 
-/** 사이트 원고: docs/ 위에 fixture 덮어쓰기를 적용한 이력서 YAML. */
+/** 사이트 원고: 빌드에 쓴 사본의 이력서 YAML(fixture는 덮어쓰기 적용 뒤). */
 export function readResume(name = 'default') {
   const file = path.join(sourceDir(name), '_data', 'resume.yml');
   return YAML.parse(readFileSync(file, 'utf8'));

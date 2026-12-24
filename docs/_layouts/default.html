@@ -3,24 +3,46 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% if page.layout == 'project' %}{% include project-title.html project=page %} · {% elsif page.title %}{{ page.title | escape }} · {% endif %}{{ site.title | escape }}</title>
+  {% include share-meta.html %}
   <link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}">
   <link rel="stylesheet" href="{{ '/assets/print.css' | relative_url }}">
-  {%- if page.print_editor %}
-  <script type="module" src="{{ '/assets/print-editor.js' | relative_url }}"></script>
+  {%- comment -%} 테마는 첫 화면 전에 적용해야 깜박이지 않는다. 짧은 스크립트라 defer 없이 head에서 읽고, 버튼은 문서가 준비되면 만든다. {%- endcomment %}
+  <script src="{{ '/assets/page-tools.js' | relative_url }}"></script>
+  {%- if page.resume_tools %}
+  <script defer src="{{ '/assets/resume.js' | relative_url }}"></script>
+  {%- endif %}
+  {%- if page.project_preview %}
+  <script defer src="{{ '/assets/project-preview.js' | relative_url }}"></script>
   {%- endif %}
 </head>
-<body data-public-base="{{ site.url }}{{ site.baseurl }}/">
+<body>
   <div id="public-page">
   <header class="site-header" data-screen-only>
     {% include nav.html %}
   </header>
+  {%- if page.resume_tools %}
+  <div class="resume-layout">
+  {%- endif %}
   <div class="public-shell{% if page.shell_class %} {{ page.shell_class }}{% endif %}">
 {{ content }}
   </div>
+  {%- if page.resume_tools %}
+  {% include resume-toc.html %}
   </div>
-  {%- if page.print_editor %}
-  {% include print-editor.html %}
   {%- endif %}
+  {%- comment -%}
+  오른쪽 아래 도구(화면 전용). 테마 버튼은 page-tools.js가 모든 페이지에 넣고, 인쇄 아이콘은 이력서에만 둔다.
+  인쇄 아이콘은 hidden으로 내려 보내고 resume.js가 보이게 한다(스크립트가 없으면 동작 없는 버튼을 보이지 않는다).
+  {%- endcomment %}
+  <div class="floating-tools" data-screen-only>
+    {%- if page.resume_tools %}
+    <button class="floating-tool" type="button" id="print-resume" aria-label="인쇄 / PDF 저장" title="인쇄 / PDF 저장" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M7 8V3h10v5M7 17H4V9h16v8h-3M7 14h10v7H7z"/>
+      </svg>
+    </button>
+    {%- endif %}
+  </div>
+  </div>
 </body>
 </html>

@@ -17,8 +17,8 @@ test('README 저장소 상대 링크: 대상 파일·폴더가 모두 존재', (
   assert.deepEqual(missing, []);
 });
 
-test('README 원고 편집 안내: 세 경로·github.dev·산출물 3종·검사 흐름', () => {
-  for (const s of ['docs/_data/resume.yml', 'docs/about.md', 'docs/projects/', 'github.dev', '`.` 키', 'sample: true', 'featured_project_ids', 'site.zip', 'resume-pdf.zip', 'mobile-captures.zip', '360-project-detail.png', 'deploy-dry-run']) {
+test('README 원고 편집 안내: 세 경로·github.dev·확인할 결과·공개 켜고 끄기', () => {
+  for (const s of ['docs/_data/resume.yml', 'docs/about.md', 'docs/projects/', 'github.dev', '`.` 키', 'sample: true', 'featured_project_ids', '`npm run site`', '_site/resume.pdf', '360-project-detail.png', '`npm run site:publish`', 'Unpublish site']) {
     assert.ok(README.includes(s), s);
   }
 });

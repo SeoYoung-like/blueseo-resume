@@ -8,10 +8,10 @@
     "node": ">=24"
   },
   "scripts": {
+    "site": "node scripts/site.mjs",
+    "site:publish": "node scripts/site.mjs --publish",
     "test": "node --test \"tests/unit/**/*.test.mjs\"",
-    "e2e": "playwright test",
-    "build-pdf": "node scripts/build-pdf.mjs --url http://127.0.0.1:4173/blueseo-resume/ --public https://seoyoung-like.github.io/blueseo-resume/ --out _site/resume.pdf",
-    "check": "node scripts/check-links.mjs --site _site --prefix /blueseo-resume/ && node scripts/check-content.mjs --docs docs"
+    "e2e": "playwright test"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",

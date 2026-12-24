@@ -2,10 +2,11 @@
 layout: default
 title: 프로젝트
 permalink: /projects/
+project_preview: true
 ---
 {%- comment -%}
 프로젝트 목록(T016, FR-005): 카드 순서는 _data/resume.yml의 featured_project_ids, 제목·요약은 프로젝트 원고(page.id).
-카드: 썸네일 → 제목 → 기간·역할·팀 → 요약 → 외부 링크 → 상세 보기(D2 D1-02). 대표가 없으면 빈 상태 문구.
+카드: 썸네일 → 제목(상세 링크, 카드 전체를 누를 수 있다) → 기간·역할·팀 → 요약 → 외부 링크(독립 조작) [→ 미리보기 <template>](T053, planning/08). 대표가 없으면 빈 상태 문구.
 {%- endcomment -%}
 {%- capture project_cards -%}
 {%- for fid in site.data.resume.featured_project_ids -%}
@@ -14,11 +15,11 @@ permalink: /projects/
 {%- capture p_title %}{% include project-title.html project=p %}{% endcapture %}
   <article class="project-card">
     {% include project-image.html project=p %}
-    <h2>{{ p_title }}</h2>
+    <h2><a class="project-destination" href="{{ p.url | relative_url }}">{{ p_title }}</a></h2>
     {% include project-fields.html project=p class="project-card-fields" %}
     <p>{% include dummy-text.html value=p.summary %}</p>
     {% include project-links.html project=p %}
-    <a class="inline-link" href="{{ p.url | relative_url }}" aria-label="{{ p_title }} 상세 보기">상세 보기 <span aria-hidden="true">→</span></a>
+    {%- include project-preview.html project=p title=p_title %}
   </article>
 {% endif -%}
 {%- endfor -%}

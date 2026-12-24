@@ -1,5 +1,6 @@
-// T025: 기본 인쇄 구조(FR-030, US4 AS1, Edge Case 1). 실제 Chromium 인쇄 에뮬레이션과 page.pdf 결과(pdfjs)로 확인한다.
-// 세부 시각 값(글자 크기·간격)의 디자인 대조는 T036. 여기서는 구조: 화면 전용 숨김, A4·14mm, 묶음 보호, URL 병기 없음.
+// T025·T026: 기본 인쇄 구조(FR-030·031, US4 AS1·3~5, Edge Case 1). 실제 Chromium 인쇄 에뮬레이션과 page.pdf 결과(pdfjs)로 확인한다.
+// r5: 인쇄는 화면과 같은 본문·글자 스타일을 쓴다(글자 크기·간격 별도 축소 없음). 여기서는 구조: 화면 전용 숨김, A4·14mm,
+// article·프로필·제목+첫 본문 묶음의 break-inside: avoid-page, URL 병기 없음. article 단위 쪽 나눔과 사진·5px는 print-article.spec.mjs.
 import { test, expect } from './support/site.mjs';
 import { readPdf } from '../../scripts/pdf-read.mjs';
 
@@ -74,7 +75,19 @@ async function pinLeadsAtPageEnd(page, ids) {
 }
 
 test.describe('기본 인쇄(홈)', () => {
-  test('화면 전용(메뉴·PDF 버튼·다운로드)은 숨기고, 흰 배경·진한 글자·밑줄 링크, URL 병기와 0mm 공간 요소 없음', async ({ page, sites }) => {
+  test('resume-real: 실제 형식 연락처 링크는 인쇄에서도 밑줄 링크이고 URL을 병기하지 않는다', async ({ page, sites }) => {
+    await openForPrint(page, await sites('resume-real'));
+    const links = await page.evaluate(() => [...document.querySelectorAll('main#resume a[href]:not(.project-destination)')]
+      .filter((a) => a.getClientRects().length > 0)
+      .map((a) => ({ href: a.getAttribute('href'), text: a.textContent.trim(), underline: getComputedStyle(a).textDecorationLine, after: getComputedStyle(a, '::after').content })));
+    expect(links.map((l) => l.href.split(':')[0]), 'mailto 1 + https 3').toEqual(['mailto', 'https', 'https', 'https']);
+    for (const l of links) {
+      expect(l.underline, l.href).toContain('underline');
+      expect(['none', 'normal'], l.href).toContain(l.after);
+    }
+  });
+
+  test('화면 전용(메뉴·구역 링크·인쇄·테마 도구)은 숨기고, 흰 배경·진한 글자·밑줄 링크, URL 병기 없음, article·묶음은 avoid-page', async ({ page, sites }) => {
     await openForPrint(page, await sites('editor-layout'));
     const s = await page.evaluate(() => {
       const style = (el, pseudo) => getComputedStyle(el, pseudo);
@@ -86,25 +99,35 @@ test.describe('기본 인쇄(홈)', () => {
         background: [style(document.documentElement).backgroundColor, style(document.body).backgroundColor],
         shellBackground: style(document.querySelector('.public-shell')).backgroundColor,
         color: rgb(style(main).color),
-        links: [...main.querySelectorAll('a[href]')].filter((a) => a.getClientRects().length > 0).map((a) => ({ underline: style(a).textDecorationLine, after: style(a, '::after').content })),
+        links: [...main.querySelectorAll('a[href]:not(.project-destination)')].filter((a) => a.getClientRects().length > 0).map((a) => ({ underline: style(a).textDecorationLine, after: style(a, '::after').content })),
+        // T053: 프로젝트 제목 링크는 인쇄에서 일반 제목 글자다(D2: color inherit, 밑줄 없음). 링크 주석은 PDF에 남는다.
+        titleLinks: [...main.querySelectorAll('a.project-destination')].map((a) => ({ underline: style(a).textDecorationLine, color: style(a).color, headingColor: style(a.closest('h3')).color, overlay: style(a, '::after').position })),
         leads: [...main.querySelectorAll('.print-lead')].map((el) => style(el).breakInside),
-        before: [...main.querySelectorAll('[data-print-block]')].map((el) => style(el, '::before').content),
+        articles: [...main.querySelectorAll('article')].map((el) => style(el).breakInside),
+        profile: style(main.querySelector('.profile')).breakInside,
+        headings: [...main.querySelectorAll('h2')].map((el) => style(el).breakAfter),
       };
     });
-    expect(s.screenOnly.length).toBeGreaterThanOrEqual(2);
+    expect(s.screenOnly.length).toBeGreaterThanOrEqual(3);
     for (const [name, display] of s.screenOnly) expect(display, `${name}`).toBe('none');
     expect(s.visibleControls, '인쇄에 보이는 메뉴·버튼·다운로드 링크').toEqual([]);
     for (const bg of s.background) expect(['rgb(255, 255, 255)', 'rgba(0, 0, 0, 0)']).toContain(bg);
     expect(['rgb(255, 255, 255)', 'rgba(0, 0, 0, 0)']).toContain(s.shellBackground);
     expect(Math.max(...s.color), `본문 글자색 ${s.color}`).toBeLessThanOrEqual(64);
-    expect(s.links.length).toBeGreaterThan(0);
-    for (const l of s.links) {
-      expect(l.underline).toContain('underline');
-      expect(['none', 'normal']).toContain(l.after);
+    // 이 fixture의 연락처는 모두 (더미) 일반 글자라 일반 링크가 없다. 링크의 인쇄 모양은 아래 resume-real 시험이 본다.
+    expect(s.links, '일반 링크(연락처)').toEqual([]);
+    expect(s.titleLinks.length, '대표 프로젝트 제목 링크').toBeGreaterThan(0);
+    for (const l of s.titleLinks) {
+      expect(l.underline).toBe('none');
+      expect(l.color, '제목 링크도 제목 글자색').toBe(l.headingColor);
+      expect(l.overlay, '인쇄에는 항목 덮개가 없다').not.toBe('absolute');
     }
     expect(s.leads.length).toBeGreaterThan(0);
-    expect(new Set(s.leads)).toEqual(new Set(['avoid']));
-    expect(new Set(s.before), '0mm(기본)에는 ::before 공간 요소가 없다').toEqual(new Set(['none']));
+    expect(new Set(s.leads), '섹션 제목·항목 제목·첫 본문 묶음').toEqual(new Set(['avoid-page']));
+    expect(s.articles.length).toBeGreaterThan(0);
+    expect(new Set(s.articles), '한 장에 들어가는 article은 통째로').toEqual(new Set(['avoid-page']));
+    expect(s.profile).toBe('avoid-page');
+    expect(new Set(s.headings), '섹션 제목은 본문과 떨어지지 않는다').toEqual(new Set(['avoid-page']));
   });
 
   test('@page 규칙: A4 세로, 사방 14mm(CSSPageRule 선언값)', async ({ page, sites }) => {
@@ -203,7 +226,7 @@ test.describe('기본 인쇄(홈)', () => {
     const normal = (await pdfOf(page)).pages;
     for (const l of [exp, proj]) expect(sharedPages(normal, keysOf(l)), `${l.id} 키별 쪽 ${JSON.stringify(keysOf(l).map((k) => pagesOf(normal, k)))}`).toHaveLength(1);
     // 같은 문서·같은 경계에서 묶음 보호 규칙만 끄면 두 묶음 모두 갈라진다(시험이 둔 경계가 실제로 묶음 안에 걸린다는 근거)
-    await page.addStyleTag({ content: '@media print { #resume .print-lead { break-inside: auto !important; } #resume .section-lead-title { break-after: auto !important; } }' });
+    await page.addStyleTag({ content: '@media print { #resume :is(article, .profile, .print-lead) { break-inside: auto !important; } #resume h2 { break-after: auto !important; } }' });
     const off = (await pdfOf(page)).pages;
     for (const l of [exp, proj]) expect(sharedPages(off, keysOf(l)), `보호 없음 ${l.id} 키별 쪽 ${JSON.stringify(keysOf(l).map((k) => pagesOf(off, k)))}`).toEqual([]);
   });

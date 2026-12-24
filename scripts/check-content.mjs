@@ -4,8 +4,8 @@
 // 실패(종료 1): 대표 ID 없음·중복, 프로젝트 id 없음·공백 포함·중복, YAML/front matter 파싱 오류.
 // ID는 원문 그대로 대조한다(Jekyll `where`가 원문 문자열을 비교하므로 앞뒤 공백을 지우지 않는다).
 // 보고만(종료 코드 영향 없음): `(더미)`가 남은 위치(YAML 경로 또는 Markdown 줄 번호)와 문구.
-// 인자 오류·원고 폴더 없음은 종료 2. 보고는 stdout과 $GITHUB_STEP_SUMMARY(있을 때)에 같은 Markdown으로 쓴다.
-import { readFileSync, readdirSync, existsSync, statSync, appendFileSync } from 'node:fs';
+// 인자 오류·원고 폴더 없음은 종료 2. 보고는 stdout에 Markdown으로 쓴다.
+import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseDocument, LineCounter, isMap, isSeq, isScalar } from 'yaml';
@@ -194,9 +194,7 @@ function main() {
     process.exit(2);
   }
   const result = checkContent({ docsDir: args.docs });
-  const report = formatReport(result, { root: args.docs });
-  console.log(report);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${report}\n`);
+  console.log(formatReport(result, { root: args.docs }));
   process.exit(result.ok ? 0 : 1);
 }
 

@@ -5,8 +5,8 @@
 // - 접두사 없는 루트 경로(/assets/…)나 사이트 밖으로 벗어나는 상대 경로는 unprefixed.
 // - 외부 호스트, 같은 호스트의 다른 저장소 경로, mailto: 등 다른 scheme은 대상이 아니다.
 // - 기획 누출: 최상위 NNN-* 디렉터리, 텍스트 파일 안의 기획 표식(planning-doc-marker: blueseo-resume-planning).
-// 종료 코드: 0 통과, 1 실패, 2 인자 오류. 보고는 stdout과 $GITHUB_STEP_SUMMARY(있을 때)에 같은 Markdown으로 쓴다.
-import { readFileSync, readdirSync, existsSync, statSync, appendFileSync } from 'node:fs';
+// 종료 코드: 0 통과, 1 실패, 2 인자 오류. 보고는 stdout에 Markdown으로 쓴다.
+import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'node-html-parser';
@@ -211,9 +211,7 @@ function main() {
     process.exit(2);
   }
   const result = checkLinks(args);
-  const report = formatReport(result);
-  console.log(report);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${report}\n`);
+  console.log(formatReport(result));
   process.exit(result.ok ? 0 : 1);
 }
 
