@@ -1,0 +1,29 @@
+/*
+ * 인쇄 구조(T052·T025·T026, FR-030·031, r5 D2 print.css). 브라우저 인쇄 미리보기와 기본 PDF(scripts/build-pdf.mjs)가 같은 스타일을 쓴다.
+ * - A4 세로, 사방 14mm. 첫 프로필 위 5px은 site.css의 #resume 시작 여백이 더한다.
+ * - 웹과 인쇄는 같은 본문·사진·글자 스타일이다(pt 단위 별도 축소 없음). 641px 이상 규칙(왼쪽 날짜 열, 사진 이름 왼쪽)은 site.css가 인쇄에도 적용한다.
+ * - 화면 전용([data-screen-only]: 메뉴·구역 링크·인쇄/테마 도구)은 출력하지 않는다. 다크 모드 변수는 screen에만 있어 인쇄는 항상 밝은 종이다.
+ * - 한 장에 들어가는 article·프로필·.print-lead(섹션/항목 제목 + 첫 본문)는 남은 공간이 부족하면 통째로 다음 쪽으로 간다(avoid-page).
+ *   한 장보다 긴 항목은 분할이 허용되어 이어서 출력된다. 링크에 URL을 덧붙이지 않는다(verify-pdf --url-notation none).
+ */
+@page { size: A4 portrait; margin: 14mm; }
+
+@media print {
+  html { background: var(--paper); }
+  [data-screen-only] { display: none !important; }
+
+  .public-shell {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  #resume a::after { content: none; }
+  #resume :is(article, .profile, .print-lead) { break-inside: avoid-page; }
+  #resume h2 { break-after: avoid-page; }
+  #resume :is(p, li) { widows: 2; orphans: 2; }
+}
