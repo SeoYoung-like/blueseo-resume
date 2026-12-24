@@ -1,0 +1,19 @@
+# scripts/build-sites.sh와 tests/unit/build-sites.test.mjs가 함께 읽는 목록(한 줄에 fixture 이름 하나, 앞뒤 공백 없이).
+# 여기 이름이 있는 fixture는 공개 원고(docs/projects)의 projects/*.md를 비우고 고정 시험 프로젝트
+# (tests/fixtures/sites/editor-layout/projects/: sample-policy-rag, sample-support-triage)로 채워 빌드한다.
+# 대표 ID `sample-*`를 쓰는 fixture는 모두 여기 있어야 한다. 공개 샘플을 교체·삭제해도 그 시험이 거짓 실패하지 않게 하는 경계다.
+# 목록에 없는 fixture는 자체 projects/ 파일을 쓰거나(fx-*), 공개 원고 전체를 그대로 시험한다(leak-*, print-margin).
+contact-change
+home-edge
+no-activities
+print-article
+print-boundary
+print-compare
+print-reorder
+profile-photo
+profile-photo-blank
+profile-photo-dummy
+profile-photo-remote
+project-full
+resume-long
+resume-real

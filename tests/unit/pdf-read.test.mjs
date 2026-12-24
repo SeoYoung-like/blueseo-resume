@@ -38,3 +38,10 @@ test('링크 주석: 좋은 URI는 links, pdf.js가 해석하지 못한 URI는 i
   assert.deepEqual(p.invalidLinks.map((l) => l.unsafeUrl), ['relative/bad-link']);
   assert.equal(p.internalLinks, 2);
 });
+
+test('구조 트리·그림 증거: 태그 없는 최소 PDF는 tagged=false, figures=[], paints=[]로 안전하게 읽는다', async () => {
+  const { pages } = await readPdf(MIXED);
+  assert.equal(pages[0].tagged, false);
+  assert.deepEqual(pages[0].figures, []);
+  assert.deepEqual(pages[0].paints, []);
+});

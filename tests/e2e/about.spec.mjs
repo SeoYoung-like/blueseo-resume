@@ -1,11 +1,11 @@
 // T017: 자기소개서 E2E(FR-001·002·007·011, US3 AS1·2). 세 폭 넘침·메뉴 줄 수는 responsive.spec.mjs PAGES에 포함.
-// 기대값은 원고 docs/about.md(front matter title, 본문 ## 제목·문단)에서 읽는다.
+// 기대값은 빌드에 쓴 원고 사본의 about.md(front matter title, 본문 ## 제목·문단)에서 읽는다.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { test, expect, REPO } from './support/site.mjs';
+import { test, expect, sourceDir } from './support/site.mjs';
 
 function readAbout() {
-  const text = readFileSync(path.join(REPO, 'docs', 'about.md'), 'utf8').replace(/\r\n/g, '\n');
+  const text = readFileSync(path.join(sourceDir(), 'about.md'), 'utf8').replace(/\r\n/g, '\n');
   const body = text.replace(/^---\n[\s\S]*?\n---\n/, '');
   const title = /^title:\s*"?(.*?)"?\s*$/m.exec(text)[1];
   const headings = [...body.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim());
@@ -18,7 +18,7 @@ test.describe('자기소개서', () => {
     const res = await page.goto(`${await sites()}about/`);
     expect(res.status()).toBe(200);
     const nav = page.getByRole('navigation', { name: '주 메뉴' });
-    await expect(nav.getByRole('link')).toHaveText(['홈(이력서)', '프로젝트', '자기소개서']);
+    await expect(nav.getByRole('link')).toHaveText(['이력서', '프로젝트', '자기소개서', '학습기록']);
     await expect(nav.locator('[aria-current="page"]')).toHaveText('자기소개서');
     await expect(nav.locator('[aria-current]')).toHaveCount(1);
   });

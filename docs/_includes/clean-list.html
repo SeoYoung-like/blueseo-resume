@@ -1,0 +1,10 @@
+{%- comment -%}
+목록에서 빈 값(빈 문자열·공백·null)을 빼고 앞뒤 공백을 지운 배열을 clean_list에 넣는다. 화면 출력은 없다.
+합친 뒤에 자르면 빈 원소가 ", , Java"처럼 남고, 그대로 그리면 빈 불릿·빈 구역이 생긴다(R2-T053-F-002).
+사용: include clean-list.html values=p.stack 다음에 clean_list를 읽는다(다시 부르면 바뀌므로 필요하면 다른 이름에 옮긴다).
+{%- endcomment -%}
+{%- assign clean_list = '' | split: '' -%}
+{%- for list_raw in include.values -%}
+  {%- assign list_item = list_raw | strip -%}
+  {%- if list_item != '' -%}{%- assign clean_list = clean_list | push: list_item -%}{%- endif -%}
+{%- endfor -%}

@@ -1,4 +1,4 @@
-# E2E fixture: docs/_data/resume.yml(BATCH-003 impl 후보) 사본. 차이: 연락처 4개를 빈 값·공백만으로, 첫 경력의 period·contributions 삭제, results에 두 번째 항목 추가(fix-003 F-001~F-003)
+# E2E fixture: docs/_data/resume.yml(BATCH-003 impl 후보) 사본. 차이: 연락처 4개를 빈 값·공백만으로, 첫 경력의 period·contributions 삭제, results에 두 번째 항목 추가(fix-003 F-001~F-003). 둘째 경력 blank-values와 기술·활동·학력에 빈 값(빈 문자열·공백·null) 섞음
 profile:
   name: "(더미) 홍길동"
   title: "개발자"
@@ -20,6 +20,24 @@ experience:
       - "Python"
       - "PyQt"
       - "Selenium"
+  - id: blank-values
+    context: "빈 값이 섞인 경력"
+    role: "개발자"
+    period: ""
+    contributions:
+      - ""
+      - "실제 기여 하나"
+      - "  "
+      - "실제 기여 둘"
+    results:
+      - " "
+      - "실제 성과"
+    technologies:
+      - ""
+      - "Java"
+      - ~
+      - "  "
+      - "Go"
 
 # 첫 버전에 더미로 표시하고 실제 프로젝트 자료가 준비되면 교체한다.
 featured_project_ids:
@@ -28,11 +46,14 @@ featured_project_ids:
 
 skills:
   - "Python"
+  - ""
   - "PyQt"
   - "Selenium"
 activities:
+  - ""
   - "(더미) 개발 스터디 참여"
 education:
-  - "(더미) 예시대학교 컴퓨터공학과"
+  - ""
+  - "  "
 certifications:
   - "(더미) 예시 기술 자격"

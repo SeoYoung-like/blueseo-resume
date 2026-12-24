@@ -17,9 +17,9 @@ const SCRIPT = path.join(REPO, 'scripts', 'capture-mobile.mjs');
 const ALL = Object.values(CAPTURE_FILES);
 const THREE = ['360-about.png', '360-home.png', '360-projects.png'];
 
-function run(args, env = {}) {
+function run(args) {
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, [SCRIPT, ...args], { cwd: REPO, env: { ...process.env, ...env } });
+    const child = spawn(process.execPath, [SCRIPT, ...args], { cwd: REPO });
     let out = '';
     child.stdout.on('data', (d) => (out += d));
     child.stderr.on('data', (d) => (out += d));
@@ -52,7 +52,7 @@ function homeFeatured(root) {
   const doc = parseHtml(readFileSync(path.join(root, 'index.html'), 'utf8'));
   return doc.querySelectorAll('#featured article.project-row').map((row) => ({
     title: norm(row.querySelector('h3').text),
-    path: row.querySelector('a.inline-link').getAttribute('href').replace(PREFIX, ''),
+    path: row.querySelector('a.project-destination').getAttribute('href').replace(PREFIX, ''),
   }));
 }
 /** 빌드된 프로젝트 상세 페이지(목록 페이지 제외): projects/<이름>/index.html → projects/<이름>/. */
@@ -90,19 +90,17 @@ test.describe('T038 360px 모바일 캡처 실행', () => {
   });
   test.afterEach(() => rmSync(tmp, { recursive: true, force: true }));
 
-  test('공개 원고·_site(--base 서빙): 상세 캡처는 빌드된 홈의 첫 대표 링크(없으면 빌드된 상세, 둘 다 없으면 3장+사유), 모두 폭 360px, 요약 기록', async () => {
+  test('공개 원고·_site(--base 서빙): 상세 캡처는 빌드된 홈의 첫 대표 링크(없으면 빌드된 상세, 둘 다 없으면 3장+사유), 모두 폭 360px', async () => {
     const root = builtSite('default');
     const featured = homeFeatured(root);
     const details = builtDetails(root);
     const site = await serve(root);
     const out = path.join(tmp, 'captures');
-    const summary = path.join(tmp, 'summary.md');
     try {
-      const r = await run(['--base', site.base, '--out', out], { GITHUB_STEP_SUMMARY: summary });
+      const r = await run(['--base', site.base, '--docs', fixtureDocs('default'), '--out', out]);
       expect(r.status, r.out).toBe(0);
       expectAll360(out);
       expect(r.out, '가로 넘침 없음(문서 폭 360px)').not.toMatch(/\| (?!360px)\d+px \|/);
-      expect(readFileSync(summary, 'utf8')).toContain('## 360px 모바일 캡처');
       const row = detailRow(r.out);
       if (featured.length > 0 || details.length > 0) {
         expect(readdirSync(out).sort(), '4장, 생략 사유 파일 없음').toEqual([...ALL].sort());

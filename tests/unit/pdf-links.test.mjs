@@ -1,7 +1,7 @@
-// T027: 기본 PDF·인쇄 복사본 공용 링크 재작성(FR-021). docs/assets/print-layout.js#toPublicUrl은 Node·브라우저 공용 ES module.
+// T027: 기본 PDF·인쇄 복사본 공용 링크 재작성(FR-021). scripts/public-url.mjs#toPublicUrl(r5: 편집기 모듈에서 분리).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { toPublicUrl } from '../../docs/assets/print-layout.js';
+import { toPublicUrl } from '../../scripts/public-url.mjs';
 
 const PUBLIC = 'https://seoyoung-like.github.io/blueseo-resume/';
 const LOCAL_PAGE = 'http://127.0.0.1:4173/blueseo-resume/';

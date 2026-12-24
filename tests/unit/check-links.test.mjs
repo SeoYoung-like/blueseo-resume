@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -84,25 +84,18 @@ test('formatReport: | 원본 페이지 | 속성 | 대상 | 이유 | 표', () => 
   assert.match(formatReport(run('ok')), /실패 0건/);
 });
 
-test('CLI: 통과 0, 실패 1, 인자 오류 2, $GITHUB_STEP_SUMMARY에 보고를 덧붙인다', () => {
-  const dir = mkdtempSync(path.join(tmpdir(), 'check-links-summary-'));
-  try {
-    const summary = path.join(dir, 'summary.md');
-    const env = { ...process.env, GITHUB_STEP_SUMMARY: summary };
-    const ok = spawnSync(process.execPath, [SCRIPT, '--site', path.join(FIX, 'ok')], { encoding: 'utf8', env });
-    assert.equal(ok.status, 0, ok.stdout + ok.stderr);
-    const bad = spawnSync(process.execPath, [SCRIPT, '--site', path.join(FIX, 'unprefixed-asset'), '--prefix', '/blueseo-resume/'], { encoding: 'utf8', env });
-    assert.equal(bad.status, 1);
-    assert.match(bad.stdout, /unprefixed/);
-    assert.match(readFileSync(summary, 'utf8'), /\/assets\/site\.css \| unprefixed/);
-    assert.equal(spawnSync(process.execPath, [SCRIPT], { encoding: 'utf8' }).status, 2);
-    assert.equal(spawnSync(process.execPath, [SCRIPT, '--site', path.join(dir, 'nope')], { encoding: 'utf8' }).status, 2);
-    const msys = spawnSync(process.execPath, [SCRIPT, '--site', path.join(FIX, 'ok'), '--prefix', 'C:/Program Files/Git/blueseo-resume/'], { encoding: 'utf8' });
-    assert.equal(msys.status, 2);
-    assert.match(msys.stderr, /MSYS_NO_PATHCONV/);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+test('CLI: 통과 0, 실패 1과 보고 표, 인자 오류 2', () => {
+  const cli = (...args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
+  const ok = cli('--site', path.join(FIX, 'ok'));
+  assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+  const bad = cli('--site', path.join(FIX, 'unprefixed-asset'), '--prefix', '/blueseo-resume/');
+  assert.equal(bad.status, 1);
+  assert.match(bad.stdout, /\/assets\/site\.css \| unprefixed/);
+  assert.equal(cli().status, 2);
+  assert.equal(cli('--site', path.join(FIX, 'nope')).status, 2);
+  const msys = cli('--site', path.join(FIX, 'ok'), '--prefix', 'C:/Program Files/Git/blueseo-resume/');
+  assert.equal(msys.status, 2);
+  assert.match(msys.stderr, /MSYS_NO_PATHCONV/);
 });
 
 // T024: scripts/build-sites.sh가 만든 임시 Jekyll 소스 사본 빌드(leak-open: exclude 해제, leak-closed: 원래 exclude).

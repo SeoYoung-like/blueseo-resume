@@ -1,17 +1,15 @@
 {%- comment -%}
-프로젝트 이미지(thumbnail). 사이트 경로는 relative_url로 baseurl을 붙이고(FR-003), http(s) 주소는 그대로 둔다.
+프로젝트 이미지(thumbnail). 경로 판정은 image-src.html과 같다(빈 값·`(더미)`는 이미지 없음, 사이트 경로에는 baseurl).
 대체 글자는 thumbnail_alt, 설명은 caption=true일 때 thumbnail_caption(값이 있을 때만).
 사용: include project-image.html project=p [class="project-figure"] [caption=true]
 {%- endcomment -%}
 {%- assign pi = include.project -%}
-{%- assign pi_src = pi.thumbnail | strip -%}
+{%- capture pi_src %}{% include image-src.html value=pi.thumbnail %}{% endcapture -%}
+{%- assign pi_src = pi_src | strip -%}
 {%- if pi_src != '' -%}
-  {%- assign pi_https = pi_src | slice: 0, 8 | downcase -%}
-  {%- assign pi_http = pi_src | slice: 0, 7 | downcase -%}
-  {%- unless pi_https == 'https://' or pi_http == 'http://' -%}{%- assign pi_src = pi_src | relative_url -%}{%- endunless -%}
   {%- assign pi_caption = '' -%}
   {%- if include.caption -%}{%- assign pi_caption = pi.thumbnail_caption | strip -%}{%- endif %}
-<figure{% if include.class %} class="{{ include.class }}"{% endif %}><img src="{{ pi_src | escape }}" alt="{{ pi.thumbnail_alt | strip | escape }}" loading="lazy">
+<figure{% if include.class %} class="{{ include.class }}"{% endif %}><img src="{{ pi_src }}" alt="{{ pi.thumbnail_alt | strip | escape }}" loading="lazy">
   {%- if pi_caption != '' %}<figcaption>{% include dummy-text.html value=pi_caption %}</figcaption>{% endif -%}
 </figure>
 {%- endif -%}

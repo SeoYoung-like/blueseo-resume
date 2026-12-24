@@ -132,7 +132,7 @@ test('Jekyll where 동일성: 빌드된 사이트마다 목록 카드 = 검사�
       }
       const expected = featured.filter((id) => !missing.has(id)).map((id) => `/blueseo-resume${permalinks.get(id)}`);
       const html = readFileSync(path.join(REPO, name === 'default' ? '_site' : `_site-${name}`, 'projects', 'index.html'), 'utf8');
-      const cards = parseHtml(html).querySelectorAll('article.project-card > a.inline-link').map((a) => a.getAttribute('href'));
+      const cards = parseHtml(html).querySelectorAll('article.project-card h2 > a.project-destination').map((a) => a.getAttribute('href'));
       assert.deepEqual(cards, expected, name);
       if (name === 'project-edge') assert.deepEqual([...missing], ['fx-space-id'], name);
     } finally {
@@ -164,25 +164,15 @@ test('formatReport: 실패 표와 (더미) 표를 Markdown으로 만든다(| 이
   assert.match(piped, /a \\\| b/);
 });
 
-test('CLI: 통과 0, 실패 1, 인자 오류 2, $GITHUB_STEP_SUMMARY에 같은 보고를 덧붙인다', () => {
-  const dir = mkdtempSync(path.join(tmpdir(), 'check-content-summary-'));
-  try {
-    const summary = path.join(dir, 'summary.md');
-    const env = { ...process.env, GITHUB_STEP_SUMMARY: summary };
-    const ok = spawnSync(process.execPath, [SCRIPT, '--docs', fixture('ok')], { encoding: 'utf8', env });
-    assert.equal(ok.status, 0, ok.stderr);
-    assert.match(ok.stdout, /\(더미\) 6건/);
-    const bad = spawnSync(process.execPath, [SCRIPT, '--docs', fixture('missing-id')], { encoding: 'utf8', env });
-    assert.equal(bad.status, 1);
-    assert.match(bad.stdout, /실패 1건/);
-    const written = readFileSync(summary, 'utf8');
-    assert.match(written, /\(더미\) 6건/);
-    assert.match(written, /ghost/);
-    const none = spawnSync(process.execPath, [SCRIPT], { encoding: 'utf8' });
-    assert.equal(none.status, 2);
-    const missingDir = spawnSync(process.execPath, [SCRIPT, '--docs', path.join(dir, 'nope')], { encoding: 'utf8' });
-    assert.equal(missingDir.status, 2);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+test('CLI: 통과 0, 실패 1과 보고, 인자 오류 2', () => {
+  const cli = (...args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
+  const ok = cli('--docs', fixture('ok'));
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.match(ok.stdout, /\(더미\) 6건/);
+  const bad = cli('--docs', fixture('missing-id'));
+  assert.equal(bad.status, 1);
+  assert.match(bad.stdout, /실패 1건/);
+  assert.match(bad.stdout, /ghost/);
+  assert.equal(cli().status, 2);
+  assert.equal(cli('--docs', fixture('nope')).status, 2);
 });

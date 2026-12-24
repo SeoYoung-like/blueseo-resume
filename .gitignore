@@ -19,3 +19,4 @@ Thumbs.db
 /playwright-report/
 /_site-*/
 /_fixture-docs/
+/.build-sites.*/

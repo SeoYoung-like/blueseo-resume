@@ -1,0 +1,25 @@
+{%- comment -%}
+포인터 옆 미리보기의 원본(T053, FR-005): 입력된 썸네일·팀·기술 스택·LLM 주제 중 값이 있는 것만 담는다. 하나도 없으면 아무것도 출력하지 않는다.
+<template>이라 화면·인쇄·PDF 어디에도 나오지 않고(숨은 이미지가 PDF 생성기의 이미지 대기에 걸리지도 않는다), project-preview.js가 마우스로 항목에 들어올 때 꺼내 쓴다.
+사용: include project-preview.html project=p title=p_title (title은 이미 escape된 표시 제목)
+{%- endcomment -%}
+{%- assign pv = include.project -%}
+{%- assign pv_team = pv.team | strip -%}
+{%- include clean-list.html values=pv.stack -%}
+{%- assign pv_stack = clean_list | join: ', ' -%}
+{%- include clean-list.html values=pv.llm_topics -%}
+{%- assign pv_topics = clean_list | join: ', ' -%}
+{%- capture pv_figure %}{% include project-image.html project=pv %}{% endcapture -%}
+{%- assign pv_figure = pv_figure | strip -%}
+{%- if pv_figure != '' or pv_team != '' or pv_stack != '' or pv_topics != '' %}
+<template data-project-preview data-label="{{ include.title }} 미리보기">
+  {{ pv_figure }}
+  {%- if pv_team != '' or pv_stack != '' or pv_topics != '' %}
+  <dl>
+    {%- if pv_team != '' %}<div><dt>팀</dt><dd>{% include dummy-text.html value=pv_team %}</dd></div>{% endif %}
+    {%- if pv_stack != '' %}<div><dt>기술 스택</dt><dd>{{ pv_stack | escape }}</dd></div>{% endif %}
+    {%- if pv_topics != '' %}<div><dt>LLM 주제</dt><dd>{{ pv_topics | escape }}</dd></div>{% endif %}
+  </dl>
+  {%- endif %}
+</template>
+{%- endif -%}

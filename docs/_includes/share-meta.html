@@ -1,0 +1,23 @@
+{%- comment -%}
+탭 제목과 공유 정보(링크를 보냈을 때 보이는 제목·설명·그림). 제목 끝에 이력서 주인의 이름을 붙인다.
+설명은 프로젝트 요약, 없으면 이력서 소개다. 그림은 프로젝트 썸네일, 없으면 프로필 사진이며 둘 다 없으면 넣지 않는다.
+{%- endcomment -%}
+{%- assign sm_profile = site.data.resume.profile -%}
+{%- capture sm_page -%}{% if page.layout == 'project' %}{% include project-title.html project=page %}{% else %}{{ page.title | default: site.title | escape }}{% endif %}{%- endcapture -%}
+{%- assign sm_name = sm_profile.name | default: site.title | normalize_whitespace | escape -%}
+{%- assign sm_title = sm_page | append: ' · ' | append: sm_name -%}
+{%- assign sm_summary = page.summary | default: sm_profile.summary | normalize_whitespace | escape -%}
+{%- capture sm_image -%}{% include image-src.html value=page.thumbnail %}{%- endcapture -%}
+{%- if sm_image == '' -%}{%- capture sm_image -%}{% include image-src.html value=sm_profile.photo %}{%- endcapture -%}{%- endif -%}
+{%- assign sm_root = sm_image | slice: 0 -%}
+<title>{{ sm_title }}</title>
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ sm_title }}">
+  <meta property="og:url" content="{{ page.url | absolute_url }}">
+{%- if sm_summary != '' %}
+  <meta name="description" content="{{ sm_summary }}">
+  <meta property="og:description" content="{{ sm_summary }}">
+{%- endif %}
+{%- if sm_image != '' %}
+  <meta property="og:image" content="{% if sm_root == '/' %}{{ site.url }}{% endif %}{{ sm_image }}">
+{%- endif %}

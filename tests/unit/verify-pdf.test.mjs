@@ -106,6 +106,177 @@ test('append: 본문에 같은 URL 문자열이 원래 있어도 DOM 위치로 �
   assert.deepEqual(codes(verify('url-in-body', missing, 'append')), ['text-mismatch']);
 });
 
+// T027 사진 누락 검증: 원 HTML의 인쇄 대상 프로필 사진(figure.profile-photo > img)이 PDF에 렌더링됐는지 확인한다.
+// 태그 PDF는 Figure alt와 그 표식(MCID) 안의 실제 paint(raster·vector)로, untagged PDF는 상단 프로필 자리의 raster paint로 확인한다.
+const FRAME_BOX = { left: 40.1, right: 139.8, bottom: 698.3, top: 798.0 };
+const PHOTO_BOX = { left: 40.5, right: 139.5, bottom: 698.7, top: 797.7 };
+const photoModel = (overrides = {}) => {
+  const model = pdf('home');
+  model.pages[0] = { ...model.pages[0], tagged: false, figures: [], paints: [], ...overrides };
+  return model;
+};
+const verifyPhoto = (htmlName, model, htmlText = null) => {
+  const source = htmlText ?? html(htmlName);
+  return comparePdf(expectedFromHtml(source, { publicBase: PUBLIC }), model, { publicBase: PUBLIC });
+};
+const PHOTO_TAG = { alt: null, mcids: [6] };
+const FRAME_PAINT = { kind: 'vector', mcids: [6], bbox: FRAME_BOX };
+
+test('사진 기대값: 인쇄 대상 figure.profile-photo > img의 alt·src를 읽고, 사진이 없으면 null', () => {
+  const withPhoto = expectedFromHtml(html('photo'), { publicBase: PUBLIC });
+  assert.deepEqual(withPhoto.photo, { alt: '가상의 무늬 사진', src: '/blueseo-resume/assets/fixtures/profile-photo.png' });
+  assert.equal(expectedFromHtml(html('home'), { publicBase: PUBLIC }).photo, null);
+  const screenOnly = html('photo').replace('<figure class="profile-photo">', '<div data-screen-only><figure class="profile-photo">').replace('</figure>', '</figure></div>');
+  assert.equal(expectedFromHtml(screenOnly, { publicBase: PUBLIC }).photo, null, '인쇄 대상 밖 이미지는 기대하지 않는다');
+});
+
+test('태그 PDF raster 사진: Figure alt 표식 안에 paint가 있으면 통과, 없으면 photo-missing', () => {
+  const present = photoModel({
+    tagged: true,
+    figures: [PHOTO_TAG, { alt: '가상의 무늬 사진', mcids: [7] }],
+    paints: [FRAME_PAINT, { kind: 'raster', mcids: [7], bbox: PHOTO_BOX }],
+  });
+  assert.deepEqual(verifyPhoto('photo', present).failures, []);
+  const omitted = photoModel({ tagged: true, figures: [PHOTO_TAG], paints: [FRAME_PAINT] });
+  assert.deepEqual(codes(verifyPhoto('photo', omitted)), ['photo-missing']);
+  const markerOnly = photoModel({
+    tagged: true,
+    figures: [PHOTO_TAG, { alt: '가상의 무늬 사진', mcids: [7] }],
+    paints: [FRAME_PAINT],
+  });
+  assert.deepEqual(codes(verifyPhoto('photo', markerOnly)), ['photo-missing'], '표식만 있고 렌더링된 그림이 없으면 실패');
+});
+
+test('태그 PDF vector(SVG) 사진: 표식 안 vector paint로 통과/누락 검출', () => {
+  const present = photoModel({
+    tagged: true,
+    figures: [PHOTO_TAG, { alt: '가상의 무늬 사진', mcids: [7] }],
+    paints: [FRAME_PAINT, { kind: 'vector', mcids: [7], bbox: PHOTO_BOX }],
+  });
+  assert.deepEqual(verifyPhoto('photo', present).failures, []);
+  const omitted = photoModel({ tagged: true, figures: [PHOTO_TAG], paints: [FRAME_PAINT] });
+  assert.deepEqual(codes(verifyPhoto('photo', omitted)), ['photo-missing']);
+});
+
+test('빈 alt 사진: 태그 PDF 레거시 raster는 통과, Figure 없는 vector·누락·다른 alt는 실패', () => {
+  const emptyHtml = html('photo').replace('alt="가상의 무늬 사진"', 'alt=""');
+  const base = { tagged: true, figures: [PHOTO_TAG], paints: [FRAME_PAINT] };
+  const raster = photoModel({ ...base, paints: [FRAME_PAINT, { kind: 'raster', mcids: [], bbox: PHOTO_BOX }] });
+  assert.deepEqual(verifyPhoto('photo', raster, emptyHtml).failures, []);
+  // 사용자 직접 승인(strict_current_output, BATCH-032): Figure 없는 옛 tagged 비표식 vector는 사진 증거 부족으로 실패 처리한다.
+  const vector = photoModel({ ...base, paints: [FRAME_PAINT, { kind: 'vector', mcids: [], bbox: PHOTO_BOX }] });
+  assert.deepEqual(codes(verifyPhoto('photo', vector, emptyHtml)), ['photo-missing']);
+  const omitted = photoModel(base);
+  assert.deepEqual(codes(verifyPhoto('photo', omitted, emptyHtml)), ['photo-missing']);
+  const wrongAlt = photoModel({
+    tagged: true,
+    figures: [PHOTO_TAG, { alt: '다른 사진', mcids: [7] }],
+    paints: [FRAME_PAINT, { kind: 'raster', mcids: [7], bbox: PHOTO_BOX }],
+  });
+  assert.deepEqual(codes(verifyPhoto('photo', wrongAlt, emptyHtml)), ['photo-mismatch']);
+});
+
+test('Q-PHOTO-01: 태그 PDF 같은 alt 사진이 프로필 자리 밖(옮겨진 위치)에만 그려지면 photo-missing', () => {
+  const relocated = { left: 339.75, right: 440.25, bottom: 581.67, top: 682.17 };
+  for (const kind of ['raster', 'vector']) {
+    const moved = photoModel({
+      tagged: true,
+      figures: [PHOTO_TAG, { alt: '가상의 무늬 사진', mcids: [7] }],
+      paints: [FRAME_PAINT, { kind, mcids: [7], bbox: relocated }],
+    });
+    assert.deepEqual(codes(verifyPhoto('photo', moved)), ['photo-missing'], kind);
+  }
+});
+
+test('Q-PHOTO-02: 빈 alt 태그 PDF에서 사진 틀 안의 작은 CSS 장식(vector)만 있으면 photo-missing', () => {
+  const emptyHtml = html('photo').replace('alt="가상의 무늬 사진"', 'alt=""');
+  const decoration = photoModel({
+    tagged: true,
+    figures: [PHOTO_TAG],
+    paints: [FRAME_PAINT, { kind: 'vector', mcids: [], bbox: { left: 46.5, right: 91.5, bottom: 746.67, top: 791.67 } }],
+  });
+  assert.deepEqual(codes(verifyPhoto('photo', decoration, emptyHtml)), ['photo-missing']);
+});
+
+test('PHOTOSTRICT-01: 빈 alt 태그 PDF에서 사진과 같은 크기의 비표식 CSS vector 장식은 photo-missing', () => {
+  const emptyHtml = html('photo').replace('alt="가상의 무늬 사진"', 'alt=""');
+  const decoration = photoModel({
+    tagged: true,
+    figures: [PHOTO_TAG],
+    paints: [FRAME_PAINT, { kind: 'vector', mcids: [], bbox: { left: 45, right: 135, bottom: 703.17, top: 793.17 } }],
+  });
+  assert.deepEqual(codes(verifyPhoto('photo', decoration, emptyHtml)), ['photo-missing']);
+});
+
+test('PHOTOSTRICT-02: 틀 없이 옮긴 같은 alt raster는 실제 프로필 위치 기준으로 실패, 틀 안 작은 SVG paint는 통과', () => {
+  const shifted = photoModel({
+    tagged: true,
+    figures: [{ alt: '가상의 무늬 사진', mcids: [7] }],
+    paints: [{ kind: 'raster', mcids: [7], bbox: { left: 182.25, right: 282.75, bottom: 626.67, top: 727.17 } }],
+  });
+  assert.deepEqual(codes(verifyPhoto('photo', shifted)), ['photo-missing']);
+  const normalNoFrame = photoModel({
+    tagged: true,
+    figures: [{ alt: '가상의 무늬 사진', mcids: [7] }],
+    paints: [{ kind: 'raster', mcids: [7], bbox: PHOTO_BOX }],
+  });
+  assert.deepEqual(verifyPhoto('photo', normalNoFrame).failures, []);
+  const smallSvgInFrame = photoModel({
+    tagged: true,
+    figures: [PHOTO_TAG, { alt: '가상의 무늬 사진', mcids: [7] }],
+    paints: [FRAME_PAINT, { kind: 'vector', mcids: [7], bbox: { left: 60, right: 110, bottom: 720, top: 770 } }],
+  });
+  assert.deepEqual(verifyPhoto('photo', smallSvgInFrame).failures, []);
+});
+
+test('빈 alt 태그 PDF: buildPdf 기본 alt Figure가 프로필 위치에 그려지면 통과, 표식만 있거나 위치 밖이면 photo-missing', () => {
+  const emptyHtml = html('photo').replace('alt="가상의 무늬 사진"', 'alt=""');
+  const PDF_PHOTO_ALT = '프로필 사진(설명 없음)';
+  for (const kind of ['raster', 'vector']) {
+    const present = photoModel({
+      tagged: true,
+      figures: [PHOTO_TAG, { alt: PDF_PHOTO_ALT, mcids: [7] }],
+      paints: [FRAME_PAINT, { kind, mcids: [7], bbox: PHOTO_BOX }],
+    });
+    assert.deepEqual(verifyPhoto('photo', present, emptyHtml).failures, [], kind);
+  }
+  const markerOnly = photoModel({ tagged: true, figures: [PHOTO_TAG, { alt: PDF_PHOTO_ALT, mcids: [7] }], paints: [FRAME_PAINT] });
+  assert.deepEqual(codes(verifyPhoto('photo', markerOnly, emptyHtml)), ['photo-missing']);
+  const relocated = photoModel({
+    tagged: true,
+    figures: [PHOTO_TAG, { alt: PDF_PHOTO_ALT, mcids: [7] }],
+    paints: [FRAME_PAINT, { kind: 'raster', mcids: [7], bbox: { left: 339.75, right: 440.25, bottom: 581.67, top: 682.17 } }],
+  });
+  assert.deepEqual(codes(verifyPhoto('photo', relocated, emptyHtml)), ['photo-missing']);
+});
+
+test('다른 이미지·사진 없음: 잘못된 alt는 photo-mismatch, 사진 없는 HTML은 PDF 이미지와 무관하게 통과', () => {
+  const wrongAlt = photoModel({
+    tagged: true,
+    figures: [PHOTO_TAG, { alt: '다른 사진', mcids: [7] }],
+    paints: [FRAME_PAINT, { kind: 'raster', mcids: [7], bbox: PHOTO_BOX }],
+  });
+  assert.deepEqual(codes(verifyPhoto('photo', wrongAlt)), ['photo-mismatch']);
+  const noPhotoWithImage = photoModel({ tagged: false, paints: [{ kind: 'raster', mcids: [], bbox: PHOTO_BOX }] });
+  assert.deepEqual(verifyPhoto('home', noPhotoWithImage).failures, []);
+});
+
+test('untagged PDF: 상단 프로필 자리 raster paint는 통과, 누락·다른 위치 이미지·vector는 photo-missing', () => {
+  const present = photoModel({ paints: [{ kind: 'raster', mcids: [], bbox: PHOTO_BOX }] });
+  assert.deepEqual(verifyPhoto('photo', present).failures, []);
+  const omitted = photoModel({ paints: [] });
+  assert.deepEqual(codes(verifyPhoto('photo', omitted)), ['photo-missing']);
+  const otherImage = photoModel({ paints: [{ kind: 'raster', mcids: [], bbox: { left: 100, right: 200, bottom: 100, top: 200 } }] });
+  assert.deepEqual(codes(verifyPhoto('photo', otherImage)), ['photo-missing'], '프로필 자리 밖 다른 이미지로 오판하지 않는다');
+  const vector = photoModel({ paints: [{ kind: 'vector', mcids: [], bbox: PHOTO_BOX }] });
+  assert.deepEqual(codes(verifyPhoto('photo', vector)), ['photo-missing'], 'untagged vector는 확인할 수 없어 통과시키지 않는다');
+});
+
+test('기존 모델 호환: 사진 증거 필드가 없는 모델은 crash 없이 photo-missing으로 실패한다', () => {
+  const r = verify('photo', pdf('home'));
+  assert.deepEqual(codes(r), ['photo-missing']);
+});
+
 test('formatReport: 결과 표', () => {
   const r = verify('contact-changed', pdf('home'));
   const text = formatReport(r);
@@ -115,7 +286,7 @@ test('formatReport: 결과 표', () => {
 });
 
 test('CLI: 인자 오류 2, 없는 PDF 파일은 missing-file로 1', () => {
-  const run = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', env: { ...process.env, GITHUB_STEP_SUMMARY: '' } });
+  const run = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
   assert.equal(run([]).status, 2);
   assert.equal(run(['--pdf', 'x.pdf', '--html', path.join(FIX, 'home.html'), '--public', PUBLIC, '--url-notation', 'footnote']).status, 2);
   const missing = run(['--pdf', path.join(FIX, 'none.pdf'), '--html', path.join(FIX, 'home.html'), '--public', PUBLIC]);
